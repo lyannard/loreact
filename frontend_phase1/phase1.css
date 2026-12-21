@@ -1,0 +1,62 @@
+[hidden] {
+    display: none !important;
+}
+.status {
+    color: var(--muted);
+    overflow-wrap: anywhere;
+}
+.status[data-error='true'] {
+    color: var(--error);
+}
+.consent {
+    display: block;
+    margin: 18px 0;
+    font-size: 14px;
+}
+.consent input {
+    margin-right: 6px;
+}
+.primary {
+    width: 100%;
+    margin-top: 18px;
+    min-height: 46px;
+}
+button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+.account-shell {
+    width: min(100% - 40px, 620px);
+    text-align: left;
+}
+.account-shell section {
+    border-top: 1px solid var(--line);
+    padding: 22px 0;
+}
+.account-shell h2 {
+    font-size: 18px;
+    margin: 0 0 12px;
+}
+.account-shell p {
+    overflow-wrap: anywhere;
+}
+/* Phase 1 release label prevents a marketing sample being mistaken for live processing. */
+.phase-release-notice {
+    max-width: 620px;
+    margin: 16px auto 0;
+    padding: 0 16px;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.5;
+    text-align: center;
+}
+
+.recovery-key {
+    display: block;
+    padding: 16px;
+    overflow-wrap: anywhere;
+    user-select: all;
+    margin: 18px 0;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+}

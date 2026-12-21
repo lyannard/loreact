@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>Sign in to Loreact | Loreact</title>
+    <link rel="icon" href="/assets/symbol.png">
+    <link rel="stylesheet" href="/auth.css">
+    <link rel="stylesheet" href="/phase1.css">
+    <script defer src="/auth-mode.js"></script>
+    <script defer src="/phase1.js"></script>
+    <script defer src="/rays.js"></script>
+</head>
+<body data-page="login">
+    <div class="rays" aria-hidden="true"><canvas id="light"></canvas></div>
+    <header><a href="/">← Back to home</a><button type="button" id="theme" class="theme" aria-label="Change appearance">◐</button></header>
+    <main class="auth">
+        <a class="brand" href="/" aria-label="Loreact home"><img src="/assets/symbol.png" alt="" width="42" height="42"></a>
+        <h1>Expertise put to work.</h1>
+        <p id="status" class="status" role="status" aria-live="polite"></p>
+        <form id="access" method="post">
+            <label class="field" for="email">Email</label>
+            <input class="input" id="email" name="email" type="email" autocomplete="email" maxlength="320" placeholder="you@example.com" required>
+            <div class="password-row">
+                <label class="field" for="password">Password</label>
+                <a id="forgot" href="/recover.html">Forgot password?</a>
+            </div>
+            <div class="password">
+                <input class="input" id="password" name="password" type="password" maxlength="128" required>
+                <button class="reveal" id="reveal" type="button">Show</button>
+            </div>
+            <label class="consent" id="policy" hidden>
+                <input id="agree" name="consent" type="checkbox" disabled>
+                I agree to the <a href="/terms.html" target="_blank" rel="noopener">Terms &amp; Conditions</a> and <a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.
+            </label>
+            <button type="submit" class="primary" disabled>Continue</button>
+        </form>
+        <p class="switch" id="verifyLink"><a href="/verify.html">Verify your email</a></p>
+    </main>
+</body>
+</html>

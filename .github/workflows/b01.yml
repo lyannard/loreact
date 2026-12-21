@@ -1,0 +1,62 @@
+name: B01
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  foundation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-bookworm
+        env:
+          POSTGRES_USER: loreact
+          POSTGRES_PASSWORD: disposable-ci
+          POSTGRES_DB: loreact_local
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U loreact -d loreact_local"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python -m pip install -r backend/requirements-test.txt
+      - run: python scripts/scan.py
+      - run: python scripts/check.py
+      - name: PostgreSQL tests and local HTTP flow
+        env:
+          LOREACT_TEST_PG: postgresql+psycopg://loreact:disposable-ci@127.0.0.1:5432/loreact_local
+          LOREACT_LOCAL_PG: postgresql+psycopg://loreact:disposable-ci@127.0.0.1:5432/loreact_local
+        run: |
+          (cd backend && python -m pytest -q)
+          python scripts/integration.py
+      - name: Browser regression
+        run: |
+          python -m pip install playwright==1.62.0
+          python -m playwright install --with-deps chromium
+          python scripts/browser.py
+  containers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r backend/requirements-test.txt
+      - run: docker compose --profile local config --quiet
+      - run: docker build -f backend/Dockerfile --target production -t loreact:ci .
+      - run: docker run --rm loreact:ci python -c "import app.main, pathlib; assert not pathlib.Path('../localdev').exists()"
+      - run: docker compose --profile checks run --build --rm qa
+      - run: docker compose --profile local up --build -d --wait --wait-timeout 180
+      - run: python scripts/smoke.py
+      - run: python -m pip install playwright==1.62.0
+      - run: python -m playwright install --with-deps chromium
+      - run: python scripts/browser_accounts.py
+      - if: always()
+        run: docker compose --profile local --profile checks down -v

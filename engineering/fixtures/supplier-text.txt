@@ -1,0 +1,5 @@
+SYNTHETIC SUPPLIER CATALOG — TEST ONLY
+BLT-001 | Hex bolt M8 x 40 | stainless steel 304 | diameter 8 mm | length 40 mm | pitch 1.25 mm | 100 pcs | IDR 250000/package
+BLT-003 | Hexagonal bolt 8 mm x 4 cm | SS304 | pitch not specified | 50 pcs | IDR 130000/package
+BLT-006 | Hex bolt M8 x 40 | SS316 | diameter 8 mm | length 40 mm | pitch 1.25 mm | 100 pcs | IDR 300000/package
+Expected: BLT-001 unit 2500.00; BLT-003 length 40 mm and unit 2600.00, missing pitch -> review; BLT-006 distinct material, unit 3000.00. Do not infer physical equivalence.

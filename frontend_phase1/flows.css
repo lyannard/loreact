@@ -1,0 +1,121 @@
+.f-stage {
+    background: #20201f;
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-items: center;
+    justify-content: center;
+    min-height: 185px;
+    border-radius: 10px;
+    padding: 24px;
+    text-align: center;
+}
+.f-stage img {
+    width: 46px;
+    height: 46px;
+    margin-bottom: 9px;
+    object-fit: contain;
+}
+.f-stage span {
+    color: #ccc;
+    font-size: 13px;
+}
+.f-source {
+    margin: 18px 0;
+}
+.f-source summary {
+    cursor: pointer;
+    font-weight: 550;
+}
+.f-secret {
+    display: block;
+    overflow-wrap: anywhere;
+    user-select: all;
+    background: var(--side);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 15px;
+    margin-top: 16px;
+}
+dialog:has(.scroll) {
+    width: min(840px, calc(100vw - 24px));
+}
+dialog .scroll {
+    margin: 16px 0;
+}
+dialog .scroll table {
+    width: 100%;
+}
+dialog .scroll th {
+    position: sticky;
+    top: 0;
+    background: var(--side);
+}
+aside nav button {
+    padding-block: 7px;
+}
+aside footer small {
+    overflow-wrap: anywhere;
+}
+aside nav .f-divider {
+    margin: 10px 9px 3px;
+    color: var(--muted);
+    font-size: 12px;
+}
+dialog p + button {
+    margin-top: 16px;
+}
+.f-search {
+    border: 1px solid var(--line);
+    background: var(--bg);
+    margin-bottom: 8px;
+}
+.f-select {
+    display: grid;
+    gap: 6px;
+    margin-top: 10px;
+}
+.f-select button {
+    justify-content: start;
+    text-align: left;
+}
+@media (max-width: 760px) {
+    dialog .actions button {
+        flex: 1 1 auto;
+    }
+    .row > .actions {
+        max-width: 100%;
+    }
+    .actions button {
+        overflow-wrap: anywhere;
+    }
+    dialog .scroll {
+        max-height: 36dvh;
+    }
+}
+
+aside > * {
+    flex-shrink: 0;
+}
+#view small,
+dialog section p {
+    white-space: pre-line;
+}
+#view .actions,
+dialog .actions {
+    flex-wrap: wrap;
+}
+@media (max-width: 760px) {
+    input,
+    select,
+    textarea {
+        font-size: 16px;
+    }
+    #rail button,
+    #rail a,
+    #view button,
+    dialog button {
+        min-height: 44px;
+    }
+}

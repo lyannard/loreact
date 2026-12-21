@@ -1,0 +1,7 @@
+sku,name,material,diameter,length,pitch,pack,cost,category
+BLT-001,Hex bolt M8 x 40,SS304,8,40,1.25,100,250000,Fastener
+BLT-002,Hex bolt M10 x 50,SS316,10,50,1.5,50,210000,Fastener
+BLT-003,Hex bolt M8 x 40,SS304,8,40,,50,130000,Fastener
+BLT-004,Hex bolt M12 x 60,Carbon steel,12,60,1.75,25,150000,Fastener
+BLT-005,Hex bolt M6 x 20,SS304,6,20,1,100,90000,Fastener
+BLT-006,Hex bolt M8 x 40,SS316,8,40,1.25,100,300000,Fastener

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>Your account | Loreact</title>
+    <link rel="icon" href="/assets/symbol.png">
+    <link rel="stylesheet" href="/auth.css">
+    <link rel="stylesheet" href="/phase1.css">
+    <script defer src="/phase1.js"></script>
+    <script defer src="/rays.js"></script>
+</head>
+<body data-page="dashboard">
+    <div class="rays" aria-hidden="true"><canvas id="light"></canvas></div>
+    <header><a href="/">← Back to home</a><button type="button" id="theme" class="theme" aria-label="Change appearance">◐</button></header>
+    <main class="auth account-shell">
+        <a class="brand" href="/" aria-label="Loreact home"><img src="/assets/symbol.png" alt="" width="42" height="42"></a>
+        <h1>Your account</h1>
+        <p id="status" class="status" role="status" aria-live="polite"></p>
+        <a id="openWorkspace" href="/workspace.html" hidden>Go to workspace →</a>
+<section id="consentPanel" hidden><h2>Confirm your workspace policies</h2><form id="consentForm"><label class="consent"><input type="checkbox" required> I agree to the current <a href="/terms.html" target="_blank" rel="noopener">Terms</a> and <a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</label><button class="primary" type="submit">Accept policies</button></form></section>
+<section><h2>Profile</h2><p id="profileEmail"></p><form id="profileForm"><label class="field" for="name">Display name</label>
+<input class="input" id="name" name="name" type="text" autocomplete="name" maxlength="80" required>
+
+<label class="field" for="jobTitle">Job title (optional)</label><input class="input" id="jobTitle" name="jobTitle" maxlength="80" autocomplete="organization-title">
+<label class="field" for="appearance">Appearance</label><select class="input" id="appearance" name="theme"><option value="light">Light</option><option value="dark">Dark</option></select>
+<label class="consent"><input type="checkbox" name="notifications"> Allow future product notifications</label><button class="primary" type="submit">Save profile</button></form></section>
+<section><h2>Security</h2><form id="passwordForm"><label class="field" for="currentPassword">Current password</label>
+<input class="input" id="currentPassword" name="currentPassword" type="password" autocomplete="current-password" maxlength="128" required>
+<label class="field" for="newPassword">New password (at least 12 characters)</label>
+<input class="input" id="newPassword" name="newPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>
+<button class="primary" type="submit">Change password</button></form><p class="hint">Changing your password signs out all Loreact sessions.</p></section>
+<section><h2>Privacy and data</h2><a href="/api/v1/account/export">Download my profile</a><p><a href="/privacy.html">Privacy policy</a> · <a href="/terms.html">Terms</a></p><p id="deletionStatus"></p><form id="deletionForm"><p>Request account deletion. An authorized operator must complete the deletion after checking retention obligations.</p><label class="field" for="deletePassword">Current password</label>
+<input class="input" id="deletePassword" name="deletePassword" type="password" autocomplete="current-password" maxlength="128" required>
+<label class="field" for="confirmation">Type DELETE to confirm</label>
+<input class="input" id="confirmation" name="confirmation" type="text" autocomplete="off" pattern="DELETE" required>
+<button class="primary" type="submit">Request deletion</button></form></section>
+<button class="secondary" id="logout" type="button">Log out</button>
+    </main>
+</body>
+</html>

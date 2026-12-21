@@ -1,0 +1,42 @@
+{
+  "currency": "IDR",
+  "initial": {
+    "available": 2000000,
+    "reserved": 0
+  },
+  "steps": [
+    {
+      "operation": "reserve",
+      "amount": 500000,
+      "expected": {
+        "available": 1500000,
+        "reserved": 500000
+      }
+    },
+    {
+      "operation": "settle",
+      "amount": 480000,
+      "reservedAmount": 500000,
+      "expected": {
+        "available": 1520000,
+        "reserved": 0
+      }
+    },
+    {
+      "operation": "retry_same_settlement",
+      "amount": 480000,
+      "expected": {
+        "available": 1520000,
+        "reserved": 0
+      }
+    },
+    {
+      "operation": "refund",
+      "amount": 20000,
+      "expected": {
+        "available": 1540000,
+        "reserved": 0
+      }
+    }
+  ]
+}

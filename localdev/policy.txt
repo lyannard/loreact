@@ -1,0 +1,3 @@
+Local test environment
+Only use fictional accounts and non-confidential samples. Messages stay in the local mailbox.
+Anyone with access to this development machine can read the mailbox. No external email is sent.

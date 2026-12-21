@@ -1,0 +1,38 @@
+# Loreact B01
+
+Read the [B01 setup, tests and migration runbook](../docs/B01.md) first. On Windows, open Start-B01.cmd. Use fictional details for local testing. The B00 setup notes below are historical. The current migration is 0005_boundaries.
+
+---
+
+# B00 • Local development
+
+Read the [current setup and verification guide](../docs/B00.md) first. Windows users can run Start-B00.cmd from the extracted project. Use synthetic data only. No Supabase credentials are required. The other launchers and notes below describe earlier workflows.
+
+---
+
+# Loreact engineering handoff | 2026-12-16
+
+**Phase 1 update (17 December):** Read `../PHASE1_STATUS.md` and `../backend/README.md` first. Identity foundation code is now present. The paragraphs below describe the original baseline and proposed later features, not the current identity implementation.
+## Mission and scope
+Build the real backend for the supplied static HTML/CSS/JS framework. Loreact processes non-safety-critical supplier component records for manufacturers and industrial distributors. Experts teach repeatable decisions; the model proposes bounded rules; an expert approves independently tested versions; an agent calls actual tools to turn documents into traceable records; authorized customers accept a specific result set and pay per eligible accepted record. Uncertain records stay unresolved. No physical stock sensing, machinery control, engineering certification, general autonomous code execution or guaranteed savings.
+
+**Current truth:** source files in this ZIP are the latest account/onboarding frontend, not a functioning production backend. `demo-service.js` is a local synthetic implementation; `api-client.js` is an HTTP adapter with mocked tests. Account API rendering is disabled in `account.js`. The `engineering/` directory is the proposed implementation baseline, not evidence of implemented features. The provided SQL is a design seed, not a deployed or tested migration. No teammate repository was inspected. Do not merge blindly with another engine: map its capabilities to these contracts and record differences.
+
+## Read in order
+1. `../AGENTS.md`, this page, `01_PRODUCT.md`, `02_ARCHITECTURE.md`.
+2. `03_UI_INTEGRATION.md`, `../docs/API_CONTRACT.md`, `04_API.md`, `contracts/endpoint_manifest.json`, `contracts/openapi.proposed.json` and `../docs/workspace-example.json`.
+3. `05_DATA_MODEL.md`, `database/001_design_seed.sql`, `06_IDENTITY_SECURITY.md`.
+4. `07_AI_ENGINE.md`, `08_RULES.md`, `contracts/rule.schema.json`, `contracts/tool_registry.json`, `prompts/`.
+5. `09_DOCUMENTS.md`, `10_JOB_WORKER.md`, `11_RESULTS_BILLING.md`.
+6. `12_TEST_ACCEPTANCE.md`, `fixtures/`, `13_DEPLOYMENT.md`, `14_DELIVERY_PLAN.md`, `TASKS.md`, `15_COMMERCIAL_GATES.md`, `16_SOURCES.md`.
+
+## Precedence and compatibility
+These engineering documents define the target. Existing `docs/API_CONTRACT.md` is the wire compatibility baseline; `04_API.md` explicitly overrides unsafe/ambiguous behavior. `docs/FEATURES.md` is historical inventory. `workspace-example.json` is a legacy illustrative projection, not a golden security fixture. Implement the client and server together where a breaking change is marked. No invisible behavior changes. Open an ADR for decisions not specified; do not invent vendor credentials, model metrics, customer data or API capabilities.
+
+## Release profiles
+- LOCAL_DEMO: existing frontend, synthetic only; no backend claim.
+- COMPETITION: real server, actual AI, actual CSV/PDF/XLSX for supported formats, constrained sandbox workspace, synthetic credit ledger, preconfigured authorized demo identities. Real auth/session isolation; no real payments or confidential uploads. Public website and demo access. Freeze code 6 Jan 2027 23:59 WIB; maintain same release through 19 Jan 23:59 WIB. Public poster preview no login. Confirm AI coding assistance scope with organizer; disclose and understand core code.
+- COMMERCIAL: disabled until `15_COMMERCIAL_GATES.md` is signed off, including independent security/legal assessment, payment reconciliation, model benchmarks and customer validation. Do not imply a demo is certified or production-ready.
+
+## Build discipline
+Create backend in `backend/`, preserve frontend paths. Start with contracts and a vertical slice. Record exact package versions and model artifact digest after testing. No live secrets or customer data in Git. Run all test gates, report failures, and do not mark unimplemented features complete. Use `BUILD_STATUS.md` (template) to track commits and evidence. The OpenAPI file is a proposed contract, not generated from an implemented server; extension DTOs need completion. This handoff cannot guarantee a defect-free implementation; human review and deployment testing are mandatory.

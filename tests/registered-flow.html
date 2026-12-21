@@ -1,0 +1,121 @@
+<style>
+    body {
+        margin: 0;
+    }
+    pre {
+        white-space: pre-wrap;
+    }
+    iframe {
+        border: none;
+    }
+</style>
+<pre id="result"></pre>
+<script>
+    const f = document.createElement('iframe'),
+        report = (t) => (document.getElementById('result').textContent += t + ' ');
+    window.report = report;
+    f.width = parseInt(location.search.slice(1)) || 1280;
+    f.height = 740;
+    f.onload = async () => {
+        const d = f.contentDocument,
+            w = f.contentWindow,
+            wait = () => new Promise((r) => setTimeout(r, 45)),
+            $ = (q) => d.querySelector(q);
+        const check = () => {
+            let err = $('#pop .error')?.innerText || $('#notice').innerText;
+            if (/Payload|undefined|failed|is not|cannot/i.test(err)) throw Error(err);
+            if (d.documentElement.scrollWidth > +f.width + 1) throw Error('overflow ' + d.title);
+        };
+        async function click(q) {
+            if (!$(q) || $(q).disabled)
+                throw Error(
+                    'missing ' +
+                        q +
+                        ' ' +
+                        $('#view').innerText.slice(0, 125) +
+                        ' ' +
+                        $('#pop').innerText.slice(-130),
+                );
+            $(q).click();
+            await wait();
+            check();
+        }
+        const act = (k) => click('[data-do="' + k + '"]'),
+            go = (k) => click('nav [data-id="' + k + '"]'),
+            send = async (v = {}) => {
+                for (let [k, x] of Object.entries(v)) $('#pop [name="' + k + '"]').value = x;
+                await click('#pop button[type=submit]');
+            };
+        try {
+            await wait();
+            await go('Interviews');
+            await act('interview');
+            await send({ title: 'Review' });
+            for (let answer of ['Check', 'Grade', 'Ask']) await send({ answer });
+            report('interview');
+            await go('Rules');
+            await act('rule');
+            await click('input[value=material]');
+            await send({ title: 'Grade' });
+            await go('Test & validation');
+            await act('runChecks');
+            await act('approve');
+            await send();
+            report('rule');
+            await go('Jobs');
+            await act('upload');
+            const dt = new w.DataTransfer();
+            dt.items.add(
+                new w.File(['SKU,Name,Material\nX,Part,Steel\n'], 'supplier.csv', { type: 'text/csv' }),
+            );
+            $('input[type=file]').files = dt.files;
+            await send();
+            await send();
+            await send();
+            report('mapped');
+            await act('inspect');
+            await send();
+            await go('Results');
+            for (let [a, reason] of [
+                ['dispute', 'Check price'],
+                ['respond', 'Verified'],
+                ['closeCase', 'Agree'],
+            ]) {
+                await act('inspect');
+                await act(a);
+                await send({ reason });
+                await go('Data exports');
+                if (!!$('.dx-list details') !== (a === 'closeCase')) throw Error('wrong hold');
+                await go('Results');
+            }
+            report('resolved');
+            await go('Settings');
+            await act('retention');
+            await send({ retention: '180' });
+            await go('Tasks');
+            await act('task');
+            await send({ title: 'Inspect', details: 'Grade' });
+            await act('complete');
+            await act('reopen');
+            report('tasks');
+            let routes = [...d.querySelectorAll('nav [data-id]')].map((b) => b.dataset.id);
+            for (let k of routes) {
+                await go(k);
+                if (
+                    !$('#view').innerText ||
+                    !d.title.startsWith(k) ||
+                    $('#notice').innerText.includes('undefined')
+                )
+                    throw Error(k);
+            }
+            await go('Data exports');
+            await click('.dx-list summary');
+            if ($('.dx-summary').innerText !== '1 record') throw Error('Bad count');
+            report(routes.length + ' pages PASS');
+        } catch (e) {
+            report('Error ' + e.message + ' ' + $('#notice').innerText + ' ' + $('#pop .error')?.innerText);
+        }
+    };
+    f.src = '/client9.html';
+    document.body.append(f);
+</script>

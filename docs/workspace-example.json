@@ -1,0 +1,251 @@
+{
+  "workspace": {
+    "company": "Mekar Teknik",
+    "industry": "Industrial manufacturing",
+    "onboarding": 0,
+    "tourDone": false,
+    "agreement": false,
+    "credits": 2000000,
+    "jobs": [
+      {
+        "id": "JOB-104",
+        "name": "December fastener catalog",
+        "supplier": "Demo Supplier",
+        "source": "sample-catalog.csv",
+        "rule": {
+          "id": "RULE-001",
+          "name": "Fastener requirements",
+          "version": 1,
+          "required": [
+            "material",
+            "diameter",
+            "length",
+            "pitch",
+            "pack",
+            "cost"
+          ],
+          "status": "Active",
+          "source": "Synthetic expert example",
+          "tests": [],
+          "created": "2026-12-16T07:39:14.397Z"
+        },
+        "price": 2500,
+        "reserved": 15000,
+        "settled": 0,
+        "status": "Needs review",
+        "logs": [
+          {
+            "at": "2026-12-16T07:39:14.397Z",
+            "name": "Read sample CSV",
+            "detail": "Six synthetic rows"
+          },
+          {
+            "at": "2026-12-16T07:39:14.397Z",
+            "name": "Validate records",
+            "detail": "Local deterministic requirements, material aliases, unit costs and matching candidates checked. No LLM invoked."
+          }
+        ],
+        "created": "2026-12-16T07:39:14.397Z",
+        "disputes": [],
+        "counts": {
+          "total": 6,
+          "verified": 5,
+          "review": 1,
+          "excluded": 0
+        }
+      }
+    ],
+    "rules": [
+      {
+        "id": "RULE-001",
+        "name": "Fastener requirements",
+        "version": 1,
+        "required": [
+          "material",
+          "diameter",
+          "length",
+          "pitch",
+          "pack",
+          "cost"
+        ],
+        "status": "Active",
+        "source": "Synthetic expert example",
+        "tests": [],
+        "created": "2026-12-16T07:39:14.397Z"
+      }
+    ],
+    "interviews": [],
+    "ledger": [
+      {
+        "at": "2026-12-16T07:39:14.397Z",
+        "type": "Demo deposit",
+        "amount": 2000000,
+        "job": ""
+      }
+    ],
+    "audit": [],
+    "members": [
+      {
+        "name": "Jamie Santos",
+        "role": "Administrator"
+      },
+      {
+        "name": "Rina Putri",
+        "role": "Expert"
+      },
+      {
+        "name": "Dimas Wijaya",
+        "role": "Employee"
+      }
+    ],
+    "retention": 30,
+    "available": 1985000,
+    "reserved": 15000,
+    "permissions": [
+      "jobs.create",
+      "review.resolve",
+      "results.settle",
+      "results.export",
+      "rules.draft",
+      "rules.test",
+      "rules.approve",
+      "workspace.manage"
+    ]
+  },
+  "jobDetails": {
+    "JOB-104": {
+      "id": "JOB-104",
+      "name": "December fastener catalog",
+      "supplier": "Demo Supplier",
+      "source": "sample-catalog.csv",
+      "rule": {
+        "id": "RULE-001",
+        "name": "Fastener requirements",
+        "version": 1,
+        "required": [
+          "material",
+          "diameter",
+          "length",
+          "pitch",
+          "pack",
+          "cost"
+        ],
+        "status": "Active",
+        "source": "Synthetic expert example",
+        "tests": [],
+        "created": "2026-12-16T07:39:14.397Z"
+      },
+      "rows": [
+        {
+          "sku": "BLT-001",
+          "name": "Hex bolt M8 × 40",
+          "material": "SS304",
+          "diameter": 8,
+          "length": 40,
+          "pitch": 1.25,
+          "pack": 100,
+          "cost": 250000,
+          "category": "Fastener",
+          "sourceRow": 2,
+          "evidence": "Synthetic catalog row 2",
+          "raw": {
+            "sku": "BLT-001",
+            "name": "Hex bolt M8 × 40",
+            "category": "Fastener",
+            "material": "SS304",
+            "diameter": 8,
+            "length": 40,
+            "pitch": 1.25,
+            "pack": 100,
+            "cost": 250000
+          },
+          "errors": [],
+          "match": null,
+          "unit": 2500,
+          "status": "Verified"
+        },
+        {
+          "sku": "BLT-002",
+          "name": "Hex bolt M10 × 50",
+          "material": "SS316",
+          "diameter": 10,
+          "length": 50,
+          "pitch": 1.5,
+          "pack": 50,
+          "cost": 210000,
+          "category": "Fastener",
+          "sourceRow": 3,
+          "evidence": "Synthetic catalog row 3",
+          "raw": {
+            "sku": "BLT-002",
+            "name": "Hex bolt M10 × 50",
+            "category": "Fastener",
+            "material": "SS316",
+            "diameter": 10,
+            "length": 50,
+            "pitch": 1.5,
+            "pack": 50,
+            "cost": 210000
+          },
+          "errors": [],
+          "match": null,
+          "unit": 4200,
+          "status": "Verified"
+        },
+        {
+          "sku": "BLT-003",
+          "name": "Hex bolt M8 × 40",
+          "material": "SS304",
+          "diameter": 8,
+          "length": 40,
+          "pitch": null,
+          "pack": 50,
+          "cost": 130000,
+          "category": "Fastener",
+          "sourceRow": 4,
+          "evidence": "Synthetic catalog row 4",
+          "raw": {
+            "sku": "BLT-003",
+            "name": "Hex bolt M8 × 40",
+            "category": "Fastener",
+            "material": "SS304",
+            "diameter": 8,
+            "length": 40,
+            "pitch": null,
+            "pack": 50,
+            "cost": 130000
+          },
+          "errors": [
+            "Missing Thread pitch (mm)"
+          ],
+          "match": null,
+          "unit": 2600,
+          "status": "Needs review"
+        }
+      ],
+      "price": 2500,
+      "reserved": 15000,
+      "settled": 0,
+      "status": "Needs review",
+      "logs": [
+        {
+          "at": "2026-12-16T07:39:14.397Z",
+          "name": "Read sample CSV",
+          "detail": "Six synthetic rows"
+        },
+        {
+          "at": "2026-12-16T07:39:14.397Z",
+          "name": "Validate records",
+          "detail": "Local deterministic requirements, material aliases, unit costs and matching candidates checked. No LLM invoked."
+        }
+      ],
+      "created": "2026-12-16T07:39:14.397Z",
+      "preview": [
+        "BLT-001",
+        "BLT-002"
+      ],
+      "disputes": []
+    }
+  },
+  "csrfToken": "SYNTHETIC_PLACEHOLDER_NOT_A_REAL_TOKEN"
+}

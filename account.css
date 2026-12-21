@@ -1,0 +1,92 @@
+.account-entry {
+    width: 100%;
+    text-align: left;
+    min-height: 54px;
+    flex-shrink: 0;
+    border-radius: 8px;
+}
+.account-entry .profile-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1;
+}
+.profile-text b,.profile-text small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.profile-chevron {
+    font-size: 20px;
+    color: var(--muted);
+}
+.account-layout {
+    max-width: 850px;
+    display: grid;
+    gap: 18px;
+}
+.account-layout .panel {
+    min-width: 0;
+}
+.account-layout h2 {
+    margin: 0 0 12px;
+}
+.account-layout p {
+    line-height: 1.6;
+    color: var(--muted);
+    margin: 8px 0 16px;
+}
+.account-layout .formrow {
+    max-width: 480px;
+}
+.account-layout input,.account-layout select {
+    width: 100%;
+    max-width: 100%;
+    min-height: 44px;
+}
+.account-layout button {
+    min-height: 40px;
+}
+.account-layout .danger-action {
+    color: #b43838;
+    border: 1px solid currentColor;
+    padding: 8px 14px;
+}
+.dark .account-layout .danger-action {
+    color: #f08a8a;
+}
+.account-layout .account-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+.account-layout .account-row p {
+    margin: 4px 0;
+}
+.account-layout .account-note {
+    font-size: 12px;
+}
+.account-layout .actions {
+    flex-wrap: wrap;
+}
+.account-layout .panel+.panel {
+    margin: 0;
+}
+@media(max-width:800px) {
+    .account-layout .account-row {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 8px;
+    }
+    .account-layout button {
+        min-height: 44px;
+    }
+    .account-layout input {
+        font-size: 16px;
+    }
+    .account-entry {
+        min-height: 56px;
+    }
+}

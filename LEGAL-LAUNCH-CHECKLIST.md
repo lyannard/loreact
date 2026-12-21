@@ -1,0 +1,7 @@
+# Legal and authentication launch gates
+
+This package is a demo, not a production authentication or legal compliance solution. No real credentials should be entered. The draft terms and privacy notice describe the preview. They cannot guarantee immunity from litigation.
+
+Before launch: identify the legal operator, address, privacy and complaints contacts; confirm eligibility and contracting authority; obtain Indonesian legal review and Indonesian-language electronic contracts (PP 71/2019 art. 47), and review mandatory consumer and personal data obligations and applicable implementing regulations; document processing purposes, lawful bases, retention, subprocessors, hosting locations, transfer safeguards, rights handling and incident response; establish customer confidentiality and processing agreements; finalize actual RaaS acceptance, dispute, refund and payment terms; establish real server-side authentication, secure password hashing or managed auth, Google OAuth with verified redirect URIs, CSRF/state/PKCE where applicable, verification and recovery, rate limits, secure sessions, tenant authorization and audit logs; implement terms version acceptance records and separate optional consents; verify vendor terms and all security claims. Do not enable live registration or payment until these gates are met.
+
+References: https://jdih.komdigi.go.id/produk_hukum/view/id/832/t/undangundang%20nomor%2027%20tahun%202022 and https://jdih.komdigi.go.id/produk_hukum/view/id/695/t/peraturan%20pemerintah%20nomor%2071%20tahun%202019

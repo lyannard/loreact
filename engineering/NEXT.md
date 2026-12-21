@@ -1,0 +1,5 @@
+# B02 • Complete identity, onboarding and invitation flows
+
+Use docs/B01.md first. Keep 0005_boundaries and app/schema_b01.py immutable. Start with the offline suite and the PostgreSQL job in .github/workflows/b01.yml. Validate pending Windows, container, hosted proxy and browser checks. Never point pytest at a shared environment.
+
+Preserve shared login/signup controls and the independent demo origin. Implement Google PKCE, email delivery through Supabase with custom SMTP, step-up for OAuth-only users, recovery and privacy workflows. Add protections against repeated invitation attempts and tune expiry, resend and acceptance UX. Preserve company codes as six-digit strings. Keep email verification codes exclusively in the recipient mailbox. Verify two unrelated tenants and revoked membership on every new route. Integrate future jobs through dispatch.enqueue and check both global and tenant activation before each sensitive effect. Keep previously visible manual records free from retroactive charges.

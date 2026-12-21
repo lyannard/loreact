@@ -1,0 +1,90 @@
+{
+  "description": "Independent synthetic expectations; team expert must review before actual approval. Match cases assume prior known BLT-001 identity.",
+  "cases": [
+    {
+      "id": "normal",
+      "input": {
+        "sku": "A",
+        "name": "Bolt",
+        "material": "SS304",
+        "diameter": "8",
+        "length": "40",
+        "pitch": "1.25",
+        "pack": 100,
+        "cost": 250000
+      },
+      "expected": {
+        "unit": "2500.00",
+        "status": "Verified"
+      }
+    },
+    {
+      "id": "missing-pitch",
+      "input": {
+        "sku": "B",
+        "name": "Bolt",
+        "material": "SS304",
+        "diameter": "8",
+        "length": "40",
+        "pitch": null,
+        "pack": 50,
+        "cost": 130000
+      },
+      "expected": {
+        "status": "Needs review"
+      }
+    },
+    {
+      "id": "zero-pack",
+      "input": {
+        "sku": "C",
+        "name": "Bolt",
+        "material": "SS304",
+        "diameter": "8",
+        "length": "40",
+        "pitch": "1.25",
+        "pack": 0,
+        "cost": 1000
+      },
+      "expected": {
+        "status": "Needs review",
+        "unit": null
+      }
+    },
+    {
+      "id": "distinct-grade",
+      "input": {
+        "sku": "D",
+        "name": "Bolt",
+        "material": "SS316",
+        "diameter": "8",
+        "length": "40",
+        "pitch": "1.25",
+        "pack": 100,
+        "cost": 300000
+      },
+      "expected": {
+        "match": null,
+        "status": "Verified"
+      }
+    },
+    {
+      "id": "matching",
+      "input": {
+        "sku": "E",
+        "name": "Bolt",
+        "material": "SS304",
+        "diameter": "8",
+        "length": "40",
+        "pitch": "1.25",
+        "pack": 50,
+        "cost": 130000
+      },
+      "expected": {
+        "status": "Needs review",
+        "possibleMatch": "BLT-001"
+      }
+    }
+  ],
+  "assumptions": "All nonmissing input fields have valid source evidence; fixtures are test values, not commercial claims."
+}

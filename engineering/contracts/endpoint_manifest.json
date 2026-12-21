@@ -1,0 +1,438 @@
+{
+  "prefix": "/api/v1",
+  "note": "Request fields are a manifest, not complete OpenAPI. Generate validated OpenAPI from implemented FastAPI schemas; legacy overrides in 04_API.md.",
+  "endpoints": [
+    {
+      "method": "POST",
+      "path": "/auth/login",
+      "request": "email,password",
+      "response": "requiresVerification",
+      "permission": "public initiation",
+      "surface": "existing"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/signup",
+      "request": "email,password,agreementVersion",
+      "response": "requiresVerification",
+      "permission": "public initiation",
+      "surface": "existing"
+    },
+    {
+      "method": "GET",
+      "path": "/auth/google",
+      "request": "intent query",
+      "response": "redirect",
+      "permission": "public initiation",
+      "surface": "existing"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/recover",
+      "request": "email",
+      "response": "ok",
+      "permission": "public initiation",
+      "surface": "existing"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/resend-verification",
+      "request": "email",
+      "response": "ok",
+      "permission": "public initiation",
+      "surface": "existing"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/reset",
+      "request": "token,password",
+      "response": "ok",
+      "permission": "single-use verified token",
+      "surface": "existing"
+    },
+    {
+      "method": "POST",
+      "path": "/auth/logout",
+      "request": "{}",
+      "response": "ok",
+      "permission": "session",
+      "surface": "existing"
+    },
+    {
+      "method": "GET",
+      "path": "/workspace",
+      "request": "none",
+      "response": "workspace,jobDetails,csrfToken",
+      "permission": "membership",
+      "surface": "existing"
+    },
+    {
+      "method": "PATCH",
+      "path": "/workspace/settings",
+      "request": "partial company,industry,retention,agreement,onboarding,tourDone",
+      "response": "ok",
+      "permission": "workspace.manage or own onboarding only",
+      "surface": "existing"
+    },
+    {
+      "method": "POST",
+      "path": "/workspace/invitations",
+      "request": "email,role",
+      "response": "ok",
+      "permission": "workspace.manage",
+      "surface": "existing"
+    },
+    {
+      "method": "DELETE",
+      "path": "/workspace/members/{id}",
+      "request": "none",
+      "response": "ok",
+      "permission": "workspace.manage",
+      "surface": "existing"
+    },
+    {
+      "method": "POST",
+      "path": "/jobs/quote",
+      "request": "multipart file or sourceSample,name,supplier,ruleId,price",
+      "response": "quoteId,estimatedRows,maxReservation,expiresAt",
+      "permission": "jobs.create",
+      "surface": "existing"
+    },
+    {
+      "method": "POST",
+      "path": "/jobs",
+      "request": "quoteId",
+      "response": "id",
+      "permission": "jobs.create",
+      "surface": "existing"
+    },
+    {
+      "method": "POST",
+      "path": "/jobs/{id}/reviews/{sku}",
+      "request": "values,evidence",
+      "response": "ok",
+      "permission": "review.resolve",
+      "surface": "existing"
+    },
+    {
+      "method": "POST",
+      "path": "/jobs/{id}/reviews/{sku}/match",
+      "request": "decision,evidence",
+      "response": "ok",
+      "permission": "review.resolve",
+      "surface": "existing"
+    },
+    {
+      "method": "POST",
+      "path": "/jobs/{id}/retry",
+      "request": "{}",
+      "response": "ok",
+      "permission": "jobs.create",
+      "surface": "existing"
+    },
+    {
+      "method": "POST",
+      "path": "/jobs/{id}/cancel",
+      "request": "{}",
+      "response": "ok",
+      "permission": "jobs.cancel",
+      "surface": "existing"
+    },
+    {
+      "method": "POST",
+      "path": "/jobs/{id}/settle",
+      "request": "resultVersion,expectedAmount",
+      "response": "ok",
+      "permission": "results.settle",
+      "surface": "existing"
+    },
+    {
+      "method": "POST",
+      "path": "/jobs/{id}/disputes",
+      "request": "reason",
+      "response": "ok",
+      "permission": "disputes.open",
+      "surface": "existing"
+    },
+    {
+      "method": "POST",
+      "path": "/jobs/{id}/disputes/{id2}/resolve",
+      "request": "refund (legacy demo only)",
+      "response": "ok",
+      "permission": "operator.disputes.resolve",
+      "surface": "existing"
+    },
+    {
+      "method": "GET",
+      "path": "/jobs/{id}/export",
+      "request": "format=csv",
+      "response": "file",
+      "permission": "results.export + entitlement",
+      "surface": "existing"
+    },
+    {
+      "method": "POST",
+      "path": "/interviews",
+      "request": "name,goal",
+      "response": "id",
+      "permission": "interviews.create",
+      "surface": "existing"
+    },
+    {
+      "method": "POST",
+      "path": "/interviews/{id}/answers",
+      "request": "answer",
+      "response": "ok",
+      "permission": "interviews.answer",
+      "surface": "existing"
+    },
+    {
+      "method": "POST",
+      "path": "/interviews/{id}/compile",
+      "request": "{}",
+      "response": "id",
+      "permission": "rules.draft",
+      "surface": "existing"
+    },
+    {
+      "method": "POST",
+      "path": "/rules",
+      "request": "name,required,source,priorId",
+      "response": "id",
+      "permission": "rules.draft",
+      "surface": "existing"
+    },
+    {
+      "method": "POST",
+      "path": "/rules/{id}/scenarios",
+      "request": "name,row,expected",
+      "response": "ok",
+      "permission": "rules.test",
+      "surface": "existing"
+    },
+    {
+      "method": "POST",
+      "path": "/rules/{id}/tests",
+      "request": "{}",
+      "response": "ok",
+      "permission": "rules.test",
+      "surface": "existing"
+    },
+    {
+      "method": "POST",
+      "path": "/rules/{id}/approve",
+      "request": "expectedVersion,definitionHash",
+      "response": "ok",
+      "permission": "rules.approve",
+      "surface": "existing"
+    },
+    {
+      "method": "POST",
+      "path": "/rules/{id}/retire",
+      "request": "{}",
+      "response": "ok",
+      "permission": "rules.approve",
+      "surface": "existing"
+    },
+    {
+      "method": "GET",
+      "path": "/auth/csrf",
+      "request": "none",
+      "response": "csrfToken",
+      "permission": "preauth/session",
+      "surface": "new client wiring"
+    },
+    {
+      "method": "GET",
+      "path": "/auth/callback",
+      "request": "code,state",
+      "response": "redirect",
+      "permission": "provider callback",
+      "surface": "new client wiring"
+    },
+    {
+      "method": "GET",
+      "path": "/account",
+      "request": "none",
+      "response": "profile,preferences,providers,session",
+      "permission": "account.self",
+      "surface": "new client wiring"
+    },
+    {
+      "method": "PATCH",
+      "path": "/account/profile",
+      "request": "name,jobTitle",
+      "response": "profile",
+      "permission": "account.self",
+      "surface": "new client wiring"
+    },
+    {
+      "method": "PATCH",
+      "path": "/account/preferences",
+      "request": "theme,notifications,onboarding",
+      "response": "preferences",
+      "permission": "account.self",
+      "surface": "new client wiring"
+    },
+    {
+      "method": "POST",
+      "path": "/account/reauth",
+      "request": "provider challenge",
+      "response": "challengeId",
+      "permission": "account.self",
+      "surface": "new client wiring"
+    },
+    {
+      "method": "POST",
+      "path": "/account/password",
+      "request": "challengeId,newPassword",
+      "response": "ok",
+      "permission": "account.self + recent reauth",
+      "surface": "new client wiring"
+    },
+    {
+      "method": "POST",
+      "path": "/account/email-change",
+      "request": "challengeId,newEmail",
+      "response": "ok",
+      "permission": "account.self + recent reauth",
+      "surface": "new client wiring"
+    },
+    {
+      "method": "GET",
+      "path": "/account/export",
+      "request": "none",
+      "response": "file",
+      "permission": "account.self + recent reauth",
+      "surface": "new client wiring"
+    },
+    {
+      "method": "POST",
+      "path": "/account/delete",
+      "request": "challengeId,confirmation",
+      "response": "id",
+      "permission": "account.self + recent reauth",
+      "surface": "new client wiring"
+    },
+    {
+      "method": "GET",
+      "path": "/account/deletion/{id}",
+      "request": "none",
+      "response": "status",
+      "permission": "account.self",
+      "surface": "new client wiring"
+    },
+    {
+      "method": "GET",
+      "path": "/workspaces",
+      "request": "none",
+      "response": "items",
+      "permission": "session",
+      "surface": "new client wiring"
+    },
+    {
+      "method": "POST",
+      "path": "/workspaces",
+      "request": "company,industry,policyVersion",
+      "response": "id",
+      "permission": "verified identity",
+      "surface": "new client wiring"
+    },
+    {
+      "method": "POST",
+      "path": "/workspaces/select",
+      "request": "workspaceId",
+      "response": "ok",
+      "permission": "membership",
+      "surface": "new client wiring"
+    },
+    {
+      "method": "POST",
+      "path": "/workspaces/invitations/accept",
+      "request": "token",
+      "response": "id",
+      "permission": "verified invitee",
+      "surface": "new client wiring"
+    },
+    {
+      "method": "GET",
+      "path": "/jobs",
+      "request": "cursor,limit",
+      "response": "items,nextCursor",
+      "permission": "jobs.read",
+      "surface": "new client wiring"
+    },
+    {
+      "method": "GET",
+      "path": "/jobs/{id}",
+      "request": "none",
+      "response": "job projection",
+      "permission": "jobs.read",
+      "surface": "new client wiring"
+    },
+    {
+      "method": "GET",
+      "path": "/jobs/{id}/events",
+      "request": "cursor,limit",
+      "response": "items,nextCursor",
+      "permission": "jobs.read",
+      "surface": "new client wiring"
+    },
+    {
+      "method": "GET",
+      "path": "/jobs/{id}/reviews",
+      "request": "cursor,limit",
+      "response": "items,nextCursor",
+      "permission": "review.resolve",
+      "surface": "new client wiring"
+    },
+    {
+      "method": "GET",
+      "path": "/jobs/{id}/results/preview",
+      "request": "none",
+      "response": "restricted preview",
+      "permission": "results.preview",
+      "surface": "new client wiring"
+    },
+    {
+      "method": "GET",
+      "path": "/quotes/{id}",
+      "request": "none",
+      "response": "quote status",
+      "permission": "jobs.create",
+      "surface": "new client wiring"
+    },
+    {
+      "method": "POST",
+      "path": "/jobs/{id}/reviews/{reviewId}/close",
+      "request": "expectedVersion,reason",
+      "response": "ok",
+      "permission": "review.resolve",
+      "surface": "new client wiring"
+    },
+    {
+      "method": "GET",
+      "path": "/operations/{key}",
+      "request": "route query",
+      "response": "status,outcome",
+      "permission": "same actor and tenant",
+      "surface": "new client wiring"
+    },
+    {
+      "method": "GET",
+      "path": "/health/live",
+      "request": "none",
+      "response": "status",
+      "permission": "public minimal",
+      "surface": "new client wiring"
+    },
+    {
+      "method": "GET",
+      "path": "/health/ready",
+      "request": "none",
+      "response": "status",
+      "permission": "public minimal",
+      "surface": "new client wiring"
+    }
+  ]
+}

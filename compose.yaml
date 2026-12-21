@@ -1,0 +1,128 @@
+name: loreact-b01
+x-dev: &dev
+  build:
+    context: .
+    dockerfile: backend/Dockerfile
+    target: development
+  profiles: [local]
+  environment:
+    LOCAL_CONTAINER: "1"
+  volumes:
+    - runtime:/run/api:ro
+    - state:/srv/loreact/.local
+    - output:/srv/loreact/dist
+  init: true
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
+
+services:
+  secrets:
+    profiles: [local]
+    image: python:3.12-slim-bookworm
+    volumes:
+      - credentials:/run/local
+      - runtime:/run/api
+      - relay:/run/worker
+      - state:/state
+      - output:/output
+    command:
+      - python
+      - -c
+      - |
+        import os, secrets
+        from pathlib import Path
+        os.chown('/state', 10001, -1)
+        os.chown('/output', 10001, -1)
+        for path in (Path('/run/local/password'),Path('/run/api/password'),Path('/run/worker/password')):
+            if not path.exists():
+                path.write_text(secrets.token_hex(32))
+                path.chmod(0o444)
+  db:
+    image: postgres:16-bookworm
+    profiles: [local]
+    depends_on:
+      secrets:
+        condition: service_completed_successfully
+    environment:
+      POSTGRES_USER: loreact
+      POSTGRES_DB: loreact_local
+      POSTGRES_PASSWORD_FILE: /run/local/password
+    volumes:
+      - credentials:/run/local:ro
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "loreact", "-d", "loreact_local"]
+      interval: 3s
+      timeout: 4s
+      retries: 30
+  migrate:
+    <<: *dev
+    volumes:
+      - credentials:/run/local:ro
+      - runtime:/run/api:ro
+      - relay:/run/worker:ro
+      - state:/srv/loreact/.local
+      - output:/srv/loreact/dist
+    command: ["python", "scripts/local.py", "prepare"]
+    depends_on:
+      db:
+        condition: service_healthy
+  api:
+    <<: *dev
+    command: ["python","scripts/local.py","api"]
+    ports: ["127.0.0.1:8000:8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/health/ready', timeout=3)"]
+      interval: 5s
+      timeout: 4s
+      retries: 15
+  mail:
+    <<: *dev
+    volumes:
+      - state:/srv/loreact/.local
+    command: ["python","scripts/local.py","mail"]
+    ports: ["127.0.0.1:8025:8025"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8025/', timeout=3)"]
+      interval: 5s
+  demo:
+    <<: *dev
+    volumes:
+      - output:/srv/loreact/dist:ro
+    command: ["python","scripts/local.py","demo"]
+    ports: ["127.0.0.1:8827:8827"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8827/', timeout=3)"]
+      interval: 5s
+  worker:
+    <<: *dev
+    volumes:
+      - relay:/run/worker:ro
+      - state:/srv/loreact/.local
+    command: ["python","scripts/local.py","worker"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os,time; assert time.time()-os.stat('.local/worker').st_mtime<10"]
+      interval: 5s
+  scheduler:
+    <<: *dev
+    volumes:
+      - state:/srv/loreact/.local
+    command: ["python","scripts/local.py","scheduler"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os,time; assert time.time()-os.stat('.local/scheduler').st_mtime<20"]
+      interval: 5s
+  qa:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: development
+    profiles: [checks]
+    command: ["python","scripts/check.py"]
+volumes:
+  postgres:
+  credentials:
+  runtime:
+  relay:
+  state:
+  output:

@@ -1,0 +1,259 @@
+{
+  "version": 1,
+  "scope": "Job executor only. Tenant, job, rule version and candidate scope supplied by trusted host, never model. Compiler/test operations use separate service; not money/approval tools.",
+  "tools": [
+    {
+      "type": "function",
+      "function": {
+        "name": "read_source",
+        "description": "Read permitted fragment of current job only",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "fragmentId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          "required": [
+            "fragmentId"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "list_candidate_rows",
+        "description": "List bounded current job candidate IDs",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "offset": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 199
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20
+            }
+          },
+          "required": [
+            "offset",
+            "limit"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "lookup_rule",
+        "description": "Retrieve pinned rule for current job",
+        "parameters": {
+          "type": "object",
+          "properties": {},
+          "required": [],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "find_identity",
+        "description": "Find possible matches for scoped candidate; never merges",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "candidateId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          "required": [
+            "candidateId"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "normalize_measurement",
+        "description": "Convert supported source value to mm",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "string",
+              "pattern": "^[0-9]{1,12}(\\.[0-9]{1,8})?$"
+            },
+            "unit": {
+              "enum": [
+                "mm",
+                "cm",
+                "in"
+              ]
+            }
+          },
+          "required": [
+            "value",
+            "unit"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "convert_pack_price",
+        "description": "Compute exact per-unit price; IDR only",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "packagePrice": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000000000
+            },
+            "packQuantity": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000000
+            }
+          },
+          "required": [
+            "packagePrice",
+            "packQuantity"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "check_conflicts",
+        "description": "Check source-backed candidate for conflicts",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "candidateId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          "required": [
+            "candidateId"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "draft_record",
+        "description": "Propose one field from source; never approve",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "candidateId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "field": {
+              "enum": [
+                "sku",
+                "name",
+                "category",
+                "material",
+                "diameter",
+                "length",
+                "pitch",
+                "pack",
+                "cost"
+              ]
+            },
+            "value": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 500
+            },
+            "fragmentId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "excerpt": {
+              "type": "string",
+              "maxLength": 1000
+            }
+          },
+          "required": [
+            "candidateId",
+            "field",
+            "value",
+            "fragmentId",
+            "excerpt"
+          ],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "create_review_task",
+        "description": "Flag unresolved issue; no authorization to settle",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "candidateId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "field": {
+              "enum": [
+                "sku",
+                "name",
+                "category",
+                "material",
+                "diameter",
+                "length",
+                "pitch",
+                "pack",
+                "cost"
+              ]
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            }
+          },
+          "required": [
+            "candidateId",
+            "field",
+            "reason"
+          ],
+          "additionalProperties": false
+        }
+      }
+    }
+  ]
+}

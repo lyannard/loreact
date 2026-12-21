@@ -1,0 +1,135 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:loreact:rule:v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "name",
+    "requiredFields",
+    "identityFields",
+    "materialAliases",
+    "unitPolicy",
+    "pricePolicy",
+    "onMissing",
+    "onMatch"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "requiredFields": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "sku",
+          "name",
+          "category",
+          "material",
+          "diameter",
+          "length",
+          "pitch",
+          "pack",
+          "cost"
+        ]
+      },
+      "minItems": 2,
+      "uniqueItems": true,
+      "allOf": [
+        {
+          "contains": {
+            "const": "sku"
+          }
+        },
+        {
+          "contains": {
+            "const": "name"
+          }
+        }
+      ]
+    },
+    "identityFields": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "material",
+          "diameter",
+          "length",
+          "pitch",
+          "category"
+        ]
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "materialAliases": {
+      "type": "object",
+      "maxProperties": 100,
+      "propertyNames": {
+        "minLength": 1,
+        "maxLength": 80
+      },
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 80
+      }
+    },
+    "unitPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "canonical",
+        "allowed"
+      ],
+      "properties": {
+        "canonical": {
+          "const": "mm"
+        },
+        "allowed": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "mm",
+              "cm",
+              "in"
+            ]
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      }
+    },
+    "pricePolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "currency",
+        "rounding",
+        "scale"
+      ],
+      "properties": {
+        "currency": {
+          "const": "IDR"
+        },
+        "rounding": {
+          "const": "HALF_UP"
+        },
+        "scale": {
+          "const": 2
+        }
+      }
+    },
+    "onMissing": {
+      "const": "review"
+    },
+    "onMatch": {
+      "const": "review"
+    }
+  }
+}

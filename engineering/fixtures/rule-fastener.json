@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "name": "Fastener requirements",
+  "requiredFields": [
+    "sku",
+    "name",
+    "material",
+    "diameter",
+    "length",
+    "pitch",
+    "pack",
+    "cost"
+  ],
+  "identityFields": [
+    "material",
+    "diameter",
+    "length",
+    "pitch"
+  ],
+  "materialAliases": {
+    "ss 304": "SS304",
+    "stainless steel 304": "SS304",
+    "ss 316": "SS316",
+    "stainless steel 316": "SS316"
+  },
+  "unitPolicy": {
+    "canonical": "mm",
+    "allowed": [
+      "mm",
+      "cm",
+      "in"
+    ]
+  },
+  "pricePolicy": {
+    "currency": "IDR",
+    "rounding": "HALF_UP",
+    "scale": 2
+  },
+  "onMissing": "review",
+  "onMatch": "review"
+}

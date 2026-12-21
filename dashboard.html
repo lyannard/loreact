@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+ <head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width,initial-scale=1" name="viewport"/>
+  <title>
+   Loreact | Workspace
+  </title>
+  <link href="assets/symbol.png" rel="icon"/>
+  <script>
+   try{document.documentElement.classList.toggle('dark',localStorage.getItem('loreact-theme')==='dark')}catch{}
+  </script>
+  <link href="dashboard.css" rel="stylesheet"/>
+  <link href="workspace.css" rel="stylesheet"/>
+  <link href="studio.css" rel="stylesheet"/>
+  <link href="account.css" rel="stylesheet"/>
+  <link href="knowledge.css" rel="stylesheet"/>
+  <link href="import.css" rel="stylesheet"/>
+  <link href="work.css" rel="stylesheet"/>
+  <link href="system.css" rel="stylesheet"/>
+  <link href="billing.css" rel="stylesheet"/>
+ <link rel="stylesheet" href="insights.css"/>
+ <link rel="stylesheet" href="delivery.css"/>
+ </head>
+ <body>
+  <div class="rays" hidden aria-hidden="true"><canvas id="light"></canvas></div>
+  <a class="skip" href="#content">
+   Skip to content
+  </a>
+  <div id="stage" hidden></div>
+  <div class="app" hidden>
+   <aside id="sidebar">
+    <a class="brand" href="index.html">
+     <img alt="Loreact" id="logo" src="assets/logo.png"/>
+    </a>
+    <div class="org" id="org">
+    </div>
+    <button class="search" data-action="search">
+     ⌕ Search
+     <kbd>
+      Ctrl K
+     </kbd>
+    </button>
+    <button class="new" data-action="newJob">
+     ＋ New job
+    </button>
+    <nav aria-label="Workspace" id="nav">
+    </nav>
+    <div class="sidefoot">
+     <button data-action="tour">
+      ◉   Getting started
+     </button>
+     <button data-action="theme">
+      ◐   Appearance
+     </button>
+     <button data-action="help">
+      ?   Help &amp; support
+     </button>
+     <button data-action="logout">
+      ↪   Log out
+     </button>
+     <button aria-label="Account settings" class="profile account-entry" data-page="Account" type="button">
+      <span class="avatar person" id="profileInitials">
+       U
+      </span>
+      <span class="profile-text">
+       <b id="profileName">
+        Account
+       </b>
+       <small>
+        Account settings
+       </small>
+      </span>
+      <span aria-hidden="true" class="profile-chevron">
+       ›
+      </span>
+     </button>
+    </div>
+   </aside>
+   <main>
+    <header>
+     <button aria-expanded="false" aria-label="Toggle sidebar" id="menu">
+      ☰
+     </button>
+     <div id="crumb">
+     </div>
+     <span class="demo">
+      <i>
+      </i>
+      Local demo
+     </span>
+     <button id="work-bell" type="button" aria-label="Notifications" data-work="bell">
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" stroke="currentColor" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+       <path d="M5.5 10a6.5 6.5 0 0 1 13 0c0 3.8 1.2 5 2 6.5a1 1 0 0 1-.9 1.5H4.4a1 1 0 0 1-.9-1.5c.8-1.5 2-2.7 2-6.5M10 21a3.3 3.3 0 0 0 4 0M12 2v1.5"/>
+      </svg><span id="work-count" aria-live="polite"></span>
+     </button>
+     <button aria-label="Help and workspace status" data-action="help">
+      ?
+     </button>
+    </header>
+    <div id="content" tabindex="-1">
+    </div>
+   </main>
+  </div>
+  <dialog aria-labelledby="modal-title" id="modal">
+   <div id="modalBody">
+   </div>
+  </dialog>
+  <div aria-live="polite" id="toast" role="status">
+  </div>
+  <script src="system.js"></script>
+  <script src="identity.js"></script>
+  <script src="rays.js"></script>
+  <script src="config.js">
+  </script>
+  <script src="knowledge.js"></script>
+  <script src="demo-service.js">
+  </script>
+  <script src="api-client.js">
+  </script>
+  <script src="icons.js"></script>
+  <script src="insights.js"></script>
+  <script src="operations.js"></script>
+  <script src="demo-operations.js"></script>
+  <script src="delivery.js"></script>
+  <script src="studio.js">
+  </script>
+  <script src="account.js">
+  </script>
+  <script src="documents.js"></script>
+  <script src="import-job.js"></script>
+  <script src="chimes.js"></script>
+  <script src="work-model.js"></script>
+  <script src="work.js"></script>
+  <script src="billing.js"></script>
+  <script src="dashboard.js">
+  </script>
+ </body>
+</html>

@@ -1,0 +1,24 @@
+# Frontend integration audit and tasks
+Inspected `config.js`, `api-client.js`, `auth.js`, `account.js`, `dashboard.html`, `dashboard.js`, `tour.js`, `demo-service.js`, `sample-catalog.csv` and existing API fixture. Preserve CSS and logo, not unsafe behavior. Source is not modified in this handoff apart from entry documentation. Keep a separate demo mode for UI work; API mode must never silently fall back to it.
+
+| Component | Observed behavior | Required implementation |
+|---|---|---|
+| config.js | mode demo; relative base; policyVersion null | build separate environment configs, expose only public settings; server determines agreement versions and mode |
+| auth.js | sample credentials and synthetic Google dialog; API requests lack CSRF header | same-origin auth initiation with Origin verification + pre-auth CSRF, real verification callback, provider-specific reset, secure logout; no real signup until policies published |
+| account.js | local profile; remote account disabled | implement GET/PATCH account, reauth/change email/password, export/delete/logout; render real identity; no local fallback |
+| dashboard.js | snapshot synchronous view after refresh; detail by ID; manual refresh | implement bounded initial payload, loading/retry; polling for worker (2s then backoff to 10s while visible), preserve selected ID/tab and focus; stop polling when hidden/unmounted |
+| api-client.js | 30s timeout; refresh after mutations; fresh random idempotency key each request | persist key per logical operation until response/lookup; reconcile timeout via operation endpoint or refresh; handle typed errors and 401 redirect; do not retry irreversible actions with new key |
+| api-client.js | helpers.fields/spec from demo; price sent from UI; settlement expectedAmount computed in JS | server validates canonical field schema, authorized price and amount; display returned quote/result version, map decimal strings safely; update UI to select approved rate |
+| tour.js | browser offer/replay; optional guided flow | per-user state GET/PATCH, no business mutations just by next; live steps only advance on success; hide/dock when inputs focused, never block fields, scroll or dialogs |
+| rules | UI draft required fields and custom scenarios, limited display | extend rule editor to show typed DSL and exact definition hash; editable expert-approved test expectations; show test failures and evidence; approval only after actual pass |
+| jobs | one file, quote, active rule; v1 accepts PDF/XLSX/CSV only in API mode | support only promised inputs; quote binds source; add asynchronous states, progress and cancel confirmation |
+| review | row route keyed by SKU, evidence text | use stable record/review IDs; for compatibility reject duplicate source SKUs or map unique legacy key; record version and evidence document reference mandatory |
+| results | local synthetic locking; sums computed client-side | server projection only; explicit acceptance set/digest, quote price and version; support partial eligible subset with unresolved excluded; post-delivery dispute |
+| billing | demo balance add; API deposit rejects | authorized demo provisioning only; no client-set balance; commercial payment provider separate |
+| settings | workspace and member sample operations; first row assumed owner | server membership roles, invite states, explicit owner flag, safe transfer; separate personal settings; disable controls based on grants but enforce server-side |
+| audit | local export | server redacted role-filtered, paginated; no full data in logs |
+
+## New account flow
+Signup -> verify email -> accept current terms/privacy and DPA when needed -> create workspace or accept expiring invite -> optional walkthrough. Google OAuth -> callback -> policy acknowledgement if new -> same flow. Authenticated workspace selection for multiple memberships; competition uses single sandbox. Account page: profile, preferences, security, sessions, privacy/export, deletion. Password-only users verify current password; OAuth-only reauthenticate with provider. Preserve entered non-secret values on errors; never persist passwords. Logout revokes backend session, clears client cached data and redirects. Last owner must transfer or close workspace via policy; account deletion not workspace deletion.
+## Interaction standards
+Every operation: idle/loading/success/empty/error/retry states, button disabled only during action, errors visible and associated with fields, confirm critical actions, focus return, 44px touch targets, responsive tables, no animation with reduced motion. Prefer native labels/dialogs; no focus trap for contextual tour; validate WCAG 2.2 AA manually/automatically. No unsupported marketing claims on homepage. In API mode replace preview policies with actual approved versions; in competition clearly label dummy data and simulated money. Run existing demo tests after changes.

@@ -1,0 +1,75 @@
+.dx {
+    max-width: 100%;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    color: var(--ink);
+    font-size: 14px;
+}
+.dx-tools,
+.dx-footer {
+    display: flex;
+    gap: 9px;
+    flex-wrap: wrap;
+}
+.dx :is(button, input, select) {
+    width: auto;
+    max-width: 100%;
+    min-width: 0;
+    border-radius: 7px;
+    background: var(--surface, var(--bg));
+    color: inherit;
+    padding: 9px 12px;
+    border: 1px solid var(--line);
+    font: inherit;
+}
+.dx button,
+.dx summary {
+    cursor: pointer;
+}
+.dx button:hover {
+    background: var(--hover, var(--active));
+}
+.dx-tools input {
+    flex: 1 1 190px;
+}
+.dx-tools select {
+    flex: 1 1 150px;
+}
+.dx-summary {
+    color: var(--muted);
+    font-size: 13px;
+    margin: 20px 0 10px;
+}
+.dx details {
+    border-bottom: 1px solid var(--line);
+    padding: 14px 0;
+}
+.dx summary small {
+    color: var(--muted);
+    display: block;
+    margin: 4px 0 0 18px;
+}
+.dx dl {
+    display: grid;
+    grid-template-columns: minmax(90px, 1fr) 2fr;
+    gap: 10px 16px;
+}
+.dx dt {
+    color: var(--muted);
+}
+.dx dd {
+    margin: 0;
+}
+.dx-footer {
+    justify-content: end;
+    margin-top: 16px;
+}
+@media (max-width: 600px) {
+    .dx-tools :is(select, input) {
+        flex-basis: 100%;
+        font-size: 16px;
+    }
+    .dx-tools button {
+        flex: 1;
+    }
+}

@@ -1,0 +1,38 @@
+.lr-locked > :not(.lr-state) { visibility:hidden !important; }
+dialog.lr-state {
+    --lr-ink:#242422; --lr-secondary:#60605b; --lr-bg:#fff; --lr-rule:#deded9;
+    box-sizing:border-box; width:min(440px,calc(100vw - 28px)); max-width:none;
+    max-height:calc(100dvh - 32px); margin:auto; padding:24px;
+    color:var(--lr-ink); background:var(--lr-bg); border:1px solid var(--lr-rule);
+    border-radius:14px; box-shadow:0 12px 50px #0002; overflow:auto;
+    font:14px/1.55 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+    overflow-wrap:anywhere; text-align:left;
+}
+:is(html.dark,html[data-theme=dark]) dialog.lr-state {
+    --lr-ink:#f3f3ef; --lr-secondary:#b9b9b4; --lr-bg:#20201f; --lr-rule:#40403f;
+}
+dialog.lr-state::backdrop { background:#15151360; backdrop-filter:blur(4px); }
+dialog.lr-state h2 { font-size:20px; letter-spacing:-.55px; margin:0; line-height:1.28; outline:none; }
+dialog.lr-state p { margin:10px 0 0; color:var(--lr-secondary); font-size:14px; line-height:1.6; }
+dialog.lr-state dl { display:grid; grid-template-columns:1fr 1fr; margin:20px 0 0; }
+dialog.lr-state :is(dt,dd) { border-top:1px solid var(--lr-rule); padding:11px 0; margin:0; }
+dialog.lr-state dt { color:var(--lr-secondary); }
+dialog.lr-state dd { text-align:right; font-weight:550; }
+dialog.lr-state textarea { width:100%; min-height:110px; box-sizing:border-box; margin-top:16px; padding:10px;
+    font:inherit; border:1px solid var(--lr-rule); border-radius:6px; background:transparent; color:inherit; }
+.lr-controls { display:flex; flex-wrap:wrap; gap:10px; margin-top:24px; align-items:center; justify-content:flex-end; }
+dialog.lr-state :is(button,a) { width:auto; min-height:42px; display:inline-flex; justify-content:center;
+    align-items:center; cursor:pointer; padding:0 14px; border:1px solid var(--lr-rule); border-radius:7px;
+    background:transparent; color:var(--lr-ink); font:inherit; font-weight:500; text-decoration:none; margin:0; }
+dialog.lr-state button.lr-main { background:var(--lr-ink); color:var(--lr-bg); border-color:var(--lr-ink); }
+dialog.lr-state :is(button,a):hover { opacity:.8; }
+dialog.lr-state :is(button,a,textarea):focus-visible { outline:2px solid #c17a15; outline-offset:3px; }
+.lr-network:not([hidden]) { display:flex; flex:none; gap:14px; align-items:center; justify-content:space-between;
+    padding:8px 20px; background:var(--bg); color:var(--ink); font-size:13px; line-height:1.45; border-bottom:1px solid var(--line); }
+.lr-network button { padding:6px; text-decoration:underline; text-underline-offset:3px; }
+@media(max-width:540px) {
+    dialog.lr-state { padding:19px; }
+    dialog.lr-state :is(button,a) { min-height:44px; flex:1 1 auto; }
+    .lr-network:not([hidden]) { padding:4px 12px; }
+    .lr-network button { min-height:44px; }
+}
