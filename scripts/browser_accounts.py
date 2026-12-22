@@ -7,6 +7,19 @@ from playwright.sync_api import expect, sync_playwright
 from smoke import DEMO, INBOX, ORIGIN, wait
 
 
+def check_dialog_width(page):
+    # Report dimensions and control names only. Never log user-supplied content.
+    layout = page.locator("#pop").evaluate("""el => {
+        const right = el.getBoundingClientRect().right;
+        const outside = Array.from(el.querySelectorAll("*"))
+            .filter(n => n.getBoundingClientRect().right > right)
+            .slice(0, 6)
+            .map(n => [n.tagName, n.className, n.name, n.clientWidth]);
+        return {scroll: el.scrollWidth, width: el.clientWidth, outside};
+    }""")
+    assert layout["scroll"] <= layout["width"], layout
+
+
 def check(browser, width, extra=None):
     context = browser.new_context(
         viewport={"width": width, "height": 820},
@@ -85,7 +98,7 @@ def upload(page, width):
     page.select_option("#pop select[name=unit]", "mm")
     page.select_option("#pop select[name=currency]", "IDR")
     page.check("#pop [name=confirmed]")
-    assert page.locator("#pop").evaluate("(el) => el.scrollWidth <= el.clientWidth")
+    check_dialog_width(page)
     page.click("#pop button[type=submit]")
     expect(page.locator("#sourceList")).to_contain_text("Version 1")
     page.reload()
@@ -146,7 +159,7 @@ def verify_rule(page, width):
             page.fill(f"[name=sample-{i}-pitch]", "1.25" if i == 0 else "0.001")
         page.select_option(f"[name=expected-{i}]", expected)
     page.check("#pop [name=confirm]")
-    assert page.locator("#pop").evaluate("(el) => el.scrollWidth <= el.clientWidth")
+    check_dialog_width(page)
     submit.click()
     action("test")
     page.check("#pop [name=approve]")
@@ -164,7 +177,7 @@ def verify_rule(page, width):
     submit.click()
     expect(page.locator("#pop")).to_contain_text("Maximum Rp0")
     expect(page.locator("#pop")).to_contain_text("2 candidate rows")
-    assert page.locator("#pop").evaluate("(el) => el.scrollWidth <= el.clientWidth")
+    check_dialog_width(page)
     page.check("#pop [name=consent]")
     submit.click()
     expect(page.locator("#budgetDesk")).to_contain_text("Review counts", timeout=25000)
@@ -177,7 +190,7 @@ def verify_rule(page, width):
     page.click("#pop [data-do=r-unresolved]")
     page.fill("#pop [name=evidence]", "No pitch on the supplier sheet.")
     page.check("#pop [name=confirmed]")
-    assert page.locator("#pop").evaluate("(el) => el.scrollWidth <= el.clientWidth")
+    check_dialog_width(page)
     submit.click()
     expect(page.locator("#pop")).not_to_be_visible()
     expect(page.locator("#reviewDesk")).to_contain_text("Closed")
@@ -311,5 +324,6 @@ if __name__ == "__main__":
                 else None
             )
             for size in sizes:
+                print("Viewport", size, flush=True)
                 check(browser, size)
             browser.close()

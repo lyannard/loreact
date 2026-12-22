@@ -292,6 +292,8 @@ section > button {
 }
 label {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
     gap: 6px;
     font-size: 13px;
     font-weight: 500;
@@ -486,6 +488,33 @@ dialog:has(.k-record) {
 dialog summary {
     cursor: pointer;
     font-weight: 600;
+}
+/* WebKit can size a form grid to the longest interview answer in a native select. */
+#pop .k-record fieldset,
+#pop .k-record .source-fields,
+#pop .k-record .k-pair {
+    min-inline-size: 0;
+    inline-size: 100%;
+    margin-inline: 0;
+}
+#pop select {
+    text-overflow: ellipsis;
+}
+@media (max-width: 600px) {
+    #pop .k-pair,
+    #pop .source-fields {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    #pop label:not(.check) {
+        display: block;
+    }
+    #pop label:not(.check) > :is(select, textarea, input:not([type="checkbox"])) {
+        display: block;
+        margin-top: 6px;
+        inline-size: 100%;
+        min-inline-size: 0;
+        max-inline-size: 100%;
+    }
 }
 .k-record small {
     display: block;
