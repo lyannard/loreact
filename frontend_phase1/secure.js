@@ -65,16 +65,20 @@ const active = () => items('rule').filter((x) => x.state === 'Active');
 const base = '/workspaces';
 
 async function api(path, body, method = body ? 'POST' : 'GET') {
-    const write = method === 'POST' && (path === base || path.startsWith(base + '/'));
+    const write =
+        method === 'POST' &&
+        !path.endsWith('/invitations/send') &&
+        (path === base || path.startsWith(base + '/'));
     const headers = body ? { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf } : {};
     if (write) headers['Idempotency-Key'] = crypto.randomUUID();
-    const send = () => fetch('/api/v1' + path, {
-        credentials: 'same-origin',
-        cache: 'no-store',
-        method,
-        headers,
-        body: body ? JSON.stringify(body) : undefined,
-    });
+    const send = () =>
+        fetch('/api/v1' + path, {
+            credentials: 'same-origin',
+            cache: 'no-store',
+            method,
+            headers,
+            body: body ? JSON.stringify(body) : undefined,
+        });
     // Retry a dropped connection once with the exact same command and operation key.
     let res;
     try {
@@ -121,6 +125,7 @@ async function load(next = page, key = org?.id) {
     if (profile && profile.id !== account.profile.id) return location.reload();
     profile = account.profile;
     csrf = account.csrfToken;
+    if (account.googleEnabled) window.enableGoogleConfirmation(() => api('/account/reauth', {}), tell);
     document.documentElement.dataset.theme = profile.theme;
     if (profile.policyRequired || profile.deletionRequestedAt) return location.replace('/dashboard.html');
     directory = await api(base);
@@ -133,9 +138,19 @@ async function load(next = page, key = org?.id) {
         );
     }
     const list = directory.organizations;
+    // Only use an opaque preference after checking current server membership.
+    const preference = 'lr-workspace-' + profile.id;
+    try {
+        key ??= localStorage.getItem(preference);
+    } catch {}
     const choice = list.find((x) => x.id === key) || list[0];
     org = choice ? await api(base + '/' + choice.id) : null;
+    try {
+        if (org) localStorage.setItem(preference, org.id);
+        else localStorage.removeItem(preference);
+    } catch {}
     render(next);
+    if (org?.onboarding && !pop.open) workSetup();
 }
 
 function render(next) {
@@ -240,11 +255,17 @@ function render(next) {
 }
 
 function start() {
-    if (!profile.name)
+    if (!profile.name || !profile.jobTitle) {
+        const name = !profile.name;
         return (
-            title('What should we call you?', profile.email) +
-            section('', input('name', 'Full name') + btn('profile', 'Continue', '', 'solid'))
+            title(name ? 'What should we call you?' : 'What is your position?', profile.email) +
+            section(
+                '',
+                input(name ? 'name' : 'jobTitle', name ? 'Full name' : 'Job title') +
+                    btn('profile', 'Continue', '', 'solid'),
+            )
         );
+    }
     return (
         title('Welcome, ' + profile.name, 'Choose how you want to work with your team.') +
         `<div class="grid">${section('Create an organization', '<p>Set up a workspace for your company and manage access.</p>' + btn('create', 'Create organization', '', 'solid'))}
@@ -281,7 +302,11 @@ function overview() {
                     'Tasks',
                 ];
     return (
-        title(org.name, org.industry + ' · ' + org.role, btn('tour', 'Take tour', '0')) +
+        title(
+            org.name,
+            org.industry + ' · ' + org.role,
+            org.onboarding ? btn('continueSetup', 'Finish setup') : btn('tour', 'Take tour', '0'),
+        ) +
         section(
             next[0],
             `<p>${next[1]}</p>` + btn('go', 'Open ' + next[2].toLowerCase(), next[2], 'solid', 'ArrowRight'),
@@ -325,7 +350,15 @@ function people() {
                               i.role +
                                   ' · ' +
                                   (Date.now() >= i.expires * 1000 ? 'Expired' : 'Expires ' + time(i.expires)),
-                              owner() || i.role !== 'Admin' ? btn('revoke', 'Revoke', i.email) : '',
+                              owner() || i.role !== 'Admin'
+                                  ? (!org.locked && Date.now() < i.expires * 1000
+                                        ? (org.invitationMail
+                                              ? btn('emailInvite', 'Send email', i.email)
+                                              : '') + btn('shareInvite', 'Share', i.email)
+                                        : '') +
+                                        (!org.locked ? btn('renewInvite', 'Renew', i.email) : '') +
+                                        btn('revoke', 'Revoke', i.email)
+                                  : '',
                           ),
                       )
                       .join('') || '<p>No pending invitations.</p>',
@@ -497,7 +530,10 @@ function rules() {
                             (r.state === 'Draft' && (manager() || r.author === profile.id)
                                 ? btn('withdraw', 'Withdraw', r.id)
                                 : '') +
-                            ((manager() || (org.role === 'Expert' && org.permissions?.includes('approval'))) && r.state === 'Draft' && tested(r)
+                            ((manager() ||
+                                (org.role === 'Expert' && org.permissions?.includes('approval'))) &&
+                            r.state === 'Draft' &&
+                            tested(r)
                                 ? btn('approve', 'Approve', r.id, 'solid')
                                 : '') +
                             (manager() && r.state === 'Active' && !pendingRevision(r.id)
@@ -603,21 +639,42 @@ async function openOrg(path, values) {
     const result = await api(path, values);
     pop.close();
     await load('Overview', result.id);
-    ask('What are your main responsibilities?', note('duties', 'Responsibilities'), 'Continue', (v) => {
-        ask('Which tools do you use?', input('tools', 'Work tools'), 'Continue', async (tools) => {
-            await change(
-                'personal',
-                { ...v, ...tools, notices: true, meetings: true, seen: 0 },
-                'Work profile saved.',
-            );
-            ask(
-                'Explore your workspace',
-                '<p>Take a short tour or start on your own. You can replay the tour in Settings.</p>',
-                'Start tour',
-                () => Flow8.perform('tour', '0'),
-            );
-        });
-    });
+}
+
+function workSetup() {
+    const p = org.personal;
+    const save =
+        (field) =>
+        ({ value }) =>
+            change('setupStep', { field, value }, 'Saved.');
+    if (!p.size) {
+        const sizes = ['1–10', '11–50', '51–200', '201–500', '501+', 'Unknown'];
+        return ask(
+            'How many people work at ' + org.name + '?',
+            select('value', 'Company size', [['', 'Choose a range'], ...sizes.map((x) => [x, x])], ''),
+            'Continue',
+            save('size'),
+        );
+    }
+    if (!p.duties)
+        return ask(
+            'What are your main responsibilities?',
+            note('value', 'Responsibilities'),
+            'Continue',
+            save('duties'),
+        );
+    if (!p.tools)
+        return ask('Which tools do you use?', input('value', 'Work tools'), 'Continue', save('tools'));
+    ask(
+        'Explore your workspace',
+        '<p>Take a short tour or start on your own. You can replay the tour in Settings.</p>',
+        'Start tour',
+        async () => {
+            await change('setupStep', { field: 'tour', value: 'start' }, 'Profile saved.');
+            Flow8.perform('tour', '0');
+        },
+    );
+    pop.querySelector('[data-do=close]').dataset.do = 'skipTour';
 }
 
 function interview(step = 0, draft = {}) {
@@ -768,6 +825,59 @@ async function act(action, id) {
             };
             return box.oninput();
         }
+        case 'skipTour':
+            return change('setupStep', { field: 'tour', value: 'skip' }, 'Profile saved.');
+        case 'continueSetup':
+            return workSetup();
+        case 'renewInvite': {
+            const entry = org.invitations.find((i) => i.email === id);
+            return confirmChange(
+                'Renew invitation?',
+                'Give ' + id + ' seven days to join.',
+                'invite',
+                { email: id, role: entry.role, renew: true },
+                'Renew',
+            );
+        }
+        case 'emailInvite':
+            return ask(
+                'Send invitation?',
+                '<p>Send joining instructions to ' + esc(id) + '?</p>',
+                'Send email',
+                async () => {
+                    await api(base + '/' + org.id + '/invitations/send', { email: id, version: org.version });
+                    pop.close();
+                    tell('Invitation accepted by the mail server.');
+                },
+            );
+        case 'shareInvite': {
+            const text =
+                'Join ' +
+                org.name +
+                ' at ' +
+                location.origin +
+                '/signup.html using ' +
+                id +
+                '. Choose Join a team and enter company code ' +
+                org.code +
+                '.';
+            ask(
+                'Share invitation',
+                '<p>Send these instructions privately to the invited email.</p>' +
+                    '<textarea readonly aria-label="Invitation">' +
+                    esc(text) +
+                    '</textarea>' +
+                    btn('copyInvite', 'Copy invitation'),
+            );
+            return;
+        }
+        case 'copyInvite': {
+            const field = pop.querySelector('textarea');
+            field.select();
+            await navigator.clipboard.writeText(field.value);
+            pop.close();
+            return tell('Invitation copied.');
+        }
         case 'go':
             pop.close();
             return render(id);
@@ -777,23 +887,21 @@ async function act(action, id) {
             await api('/auth/logout', {});
             return location.replace('/login.html');
         case 'profile': {
-            const name = $('view').querySelector('input');
-            if (!name.reportValidity() || !name.value.trim()) return tell('Enter your name.');
-            const fullName = name.value.trim();
-            return ask('What’s your role?', input('jobTitle', 'Job title'), 'Continue', async (values) => {
-                await api(
-                    '/account/profile',
-                    {
-                        name: fullName,
-                        ...values,
-                        theme: profile.theme,
-                        notifications: profile.notifications,
-                    },
-                    'PATCH',
-                );
-                pop.close();
-                await load();
-            });
+            const field = $('view').querySelector('input');
+            if (!field.reportValidity() || !field.value.trim()) return tell('Enter a value to continue.');
+            const { name, jobTitle, theme, notifications } = profile;
+            await api(
+                '/account/profile',
+                {
+                    name,
+                    jobTitle,
+                    theme,
+                    notifications,
+                    [field.name]: field.value.trim(),
+                },
+                'PATCH',
+            );
+            return load();
         }
         case 'add':
             return ask(
@@ -807,7 +915,8 @@ async function act(action, id) {
             return ask('Create organization', input('name', 'Organization name'), 'Continue', (v) =>
                 ask(
                     'Which industry are you in?',
-                    input('industry', 'Industry'),
+                    input('industry', 'Industry', '', 'maxlength="80" list="industries"') +
+                        '<datalist id="industries"><option>Manufacturing</option><option>Industrial distribution</option><option>Logistics</option><option>Construction</option></datalist>',
                     'Create organization',
                     (next) => openOrg(base, { ...v, ...next }),
                 ),
@@ -856,8 +965,13 @@ async function act(action, id) {
                     '</p>' +
                     roles(person(id).role) +
                     (owner() && person(id).role === 'Expert'
-                        ? btn('approvalAccess', person(id).permissions?.includes('approval')
-                            ? 'Revoke rule approval' : 'Allow rule approval', id)
+                        ? btn(
+                              'approvalAccess',
+                              person(id).permissions?.includes('approval')
+                                  ? 'Revoke rule approval'
+                                  : 'Allow rule approval',
+                              id,
+                          )
                         : '') +
                     btn('remove', 'Remove member', id, 'danger'),
                 'Save role',
@@ -868,15 +982,26 @@ async function act(action, id) {
             const enabled = !member.permissions?.includes('approval');
             return ask(
                 enabled ? 'Allow rule approval?' : 'Revoke rule approval?',
-                '<p>' + esc(member.name) + (enabled
-                    ? ' will be able to activate tested rules for this organization.'
-                    : ' will still be able to draft and test rules.') + '</p>' +
-                    input('password', 'Your current password', '',
-                        'type="password" autocomplete="current-password" maxlength="128"'),
+                '<p>' +
+                    esc(member.name) +
+                    (enabled
+                        ? ' will be able to activate tested rules for this organization.'
+                        : ' will still be able to draft and test rules.') +
+                    '</p>' +
+                    input(
+                        'password',
+                        'Your current password',
+                        '',
+                        'type="password" autocomplete="current-password" maxlength="128"',
+                    ),
                 enabled ? 'Allow approval' : 'Revoke approval',
-                (values) => change('permission', {
-                    user: id, capability: 'approval', enabled, password: values.password,
-                }),
+                (values) =>
+                    change('permission', {
+                        user: id,
+                        capability: 'approval',
+                        enabled,
+                        password: values.password,
+                    }),
             );
         }
         case 'remove':
@@ -1073,7 +1198,7 @@ document.addEventListener('keydown', (e) => {
         menu(false);
         $('menu').focus();
     }
-    if (e.key === 'Enter' && e.target.matches('#view input[name=name]')) {
+    if (e.key === 'Enter' && e.target.matches('#view input[name=name], #view input[name=jobTitle]')) {
         e.preventDefault();
         run(() => act('profile'));
     }

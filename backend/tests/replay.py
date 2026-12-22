@@ -19,6 +19,8 @@ with tempfile.TemporaryDirectory() as tmp, pytest.MonkeyPatch.context() as m:
     c, _, _ = next(ctx)
     a = User(c, "owner")
     p = a.create()
+    for field, value in [("size", "11–50"), ("duties", "Quality"), ("tools", "Excel"), ("tour", "skip")]:
+        a.change(p, "setupStep", field=field, value=value)
     snaps = []
 
     def record():
@@ -68,7 +70,7 @@ with tempfile.TemporaryDirectory() as tmp, pytest.MonkeyPatch.context() as m:
     dst = Path(tmp) / "client"
     dst.mkdir()
     ui = ROOT / "frontend_phase1"
-    for name in ["secure.js", "secure.css", "flows.js", "flows.css"]:
+    for name in ["step-up.js", "secure.js", "secure.css", "flows.js", "flows.css"]:
         shutil.copy(ui / name, dst / name)
     for name in [
         "icons.js",

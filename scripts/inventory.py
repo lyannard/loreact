@@ -49,7 +49,7 @@ def snapshot():
         e["method"] + " " + manifest["prefix"] + e["path"]
         for e in manifest["endpoints"]
     }
-    assert len(routes) == 31 and len(actions) == 39 and len(proposed) == 54
+    assert len(routes) == 39 and len(actions) == 40 and len(proposed) == 54
     data = {
         "revision": REVISION,
         "routes": routes,
@@ -57,7 +57,7 @@ def snapshot():
         "proposed_without_exact_match": sorted(proposed.difference(routes)),
         "current_without_exact_match": sorted(set(routes).difference(proposed)),
     }
-    current = contracts / "b01.json"
+    current = contracts / "b02.json"
     output = json.dumps(data, indent=2, sort_keys=True) + "\n"
     if sys.argv[1:] == ["--write"]:
         current.write_text(output)
@@ -69,7 +69,7 @@ def snapshot():
             )
         )
         raise SystemExit("Review the contract changes")
-    print("PASS 31 routes, 39 workspace actions, 54 proposals")
+    print("PASS 39 routes, 40 workspace actions, 54 proposals")
 
 
 if __name__ == "__main__":

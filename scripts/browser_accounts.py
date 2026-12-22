@@ -36,19 +36,53 @@ def check(browser, width):
         inbox.reload()
     code = row.locator("td").last.inner_text()
     expect(page.locator("body")).not_to_contain_text(code)
-    page.fill("#email", email)
+    expect(page.locator("#email")).to_be_hidden()
     page.fill("#code", code)
-    page.locator("#verifyForm button").click()
-    page.wait_for_function(
-        "location.pathname === '/dashboard.html' || location.pathname === '/workspace.html'"
-    )
+    page.locator("#verifyForm button[type=submit]").click()
+    page.wait_for_url("**/workspace.html")
     response = context.request.get(ORIGIN + "/api/v1/account")
     assert response.ok and response.json()["profile"]["email"] == email
     assert all("loreact_session" not in c["name"] for c in context.cookies(DEMO))
     expect(sample.locator("#fill")).to_be_visible()
+    setup(page, width)
     assert not errors, errors
     context.close()
-    print("PASS local two-tab signup", width)
+    print("PASS registered onboarding and demo isolation", width)
+
+
+def setup(page, width):
+    page.fill('#view input[name=name]', 'Ayu')
+    page.click('#view [data-do=profile]')
+    page.fill('#view input[name=jobTitle]', 'Buyer')
+    page.click('#view [data-do=profile]')
+    page.click('#view [data-do=create]')
+    submit = page.locator('#pop button[type=submit]')
+    page.fill('#pop input[name=name]', 'Example Mill')
+    submit.click()
+    page.fill('#pop input[name=industry]', 'Manufacturing')
+    submit.click()
+    page.select_option('#pop select[name=value]', '11–50')
+    submit.click()
+    expect(page.locator('#pop textarea[name=value]')).to_be_visible()
+    page.reload()
+    page.fill('#pop textarea[name=value]', 'Check supplier catalogs')
+    submit.click()
+    page.fill('#pop input[name=value]', 'Spreadsheet')
+    submit.click()
+    expect(page.locator('#pop [data-do=skipTour]')).to_be_visible()
+    if width < 600:
+        page.click('#pop [data-do=skipTour]')
+    else:
+        submit.click()
+        for step in range(1, 7):
+            expect(page.locator('#pop')).to_contain_text(f'Step {step} of 6')
+            submit.click()
+    expect(page.locator('#pop')).not_to_be_visible()
+    expect(page.locator('#view [data-do=tour]')).to_be_visible()
+    page.reload()
+    expect(page.locator('#view [data-do=tour]')).to_be_visible()
+    expect(page.locator('#pop')).not_to_be_visible()
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
 
 
 if __name__ == "__main__":

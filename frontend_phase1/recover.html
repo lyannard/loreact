@@ -18,12 +18,12 @@
         <a class="brand" href="/" aria-label="Loreact home"><img src="/assets/symbol.png" alt="" width="42" height="42"></a>
         <h1>Reset your password</h1>
         <p id="status" class="status" role="status" aria-live="polite"></p>
-        <form id="recoverForm"><label class="field" for="email">Email</label>
+        <form method="post" id="recoverForm"><label class="field" for="email">Email</label>
 <input class="input" id="email" name="email" type="email" autocomplete="email" maxlength="320" required>
-<button class="primary" type="submit">Send recovery code</button></form><form id="resetForm" hidden><label class="field" for="resetEmail">Email</label>
+<button class="primary" type="submit">Send recovery code</button></form><form method="post" id="resetForm" hidden><label class="field" for="resetEmail">Email</label>
 <input class="input" id="resetEmail" name="resetEmail" type="email" autocomplete="email"  required>
 <label class="field" for="code">Email verification code</label>
-<input class="input" id="code" name="code" type="text" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6,10}" maxlength="10" required>
+<input class="input" id="code" name="code" type="text" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required>
 <label class="field" for="newPassword">New password (at least 12 characters)</label>
 <input class="input" id="newPassword" name="newPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>
 <button class="primary" type="submit">Reset password</button></form><p><a href="/login.html">Return to login</a></p>

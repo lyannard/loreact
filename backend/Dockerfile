@@ -12,8 +12,10 @@ COPY assets assets
 COPY styles.css app.js liquid.js faq.js auth-mode.js auth.css rays.js dashboard.css icons.js documents.js insights.js operations.js insights.css delivery.js delivery.css chimes.js ./
 
 FROM base AS development
+ENV PYTEST_ADDOPTS="-o cache_dir=/tmp/loreact-pytest-cache"
 COPY --from=node /usr/local/bin/node /usr/local/bin/node
 COPY . .
+RUN test -s docs/workspace-example.json && test -s engineering/contracts/onboarding-client.mjs
 RUN pip install --no-cache-dir -r backend/requirements-test.txt && mkdir -p dist .local && chown loreact dist .local
 USER loreact
 CMD ["python","scripts/local.py"]

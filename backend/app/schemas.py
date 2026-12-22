@@ -28,12 +28,17 @@ class Signup(Credentials):
         return value
 
 
-class Verification(EmailInput):
+class PendingAddress(Strict):
+    email: EmailStr | None = None
+
+
+class Verification(PendingAddress):
     factorCode: str | None = Field(default=None,max_length=64)
-    code: str = Field(pattern=r'^\d{6,10}$')
+    code: str = Field(pattern=r'^[0-9]{6}$')
 
 
 class Recovery(Verification):
+    email: EmailStr
     newPassword: SecretStr = Field(min_length=12, max_length=128)
 
 
@@ -72,3 +77,15 @@ class Consent(Strict):
 class DeletionRequest(Strict):
     currentPassword: SecretStr = Field(min_length=1, max_length=128)
     confirmation: Literal['DELETE']
+
+
+class EmailChange(EmailInput):
+    currentPassword: SecretStr = Field(min_length=1, max_length=128)
+
+
+class ConfirmEmail(EmailInput):
+    code: str = Field(pattern=r'^[0-9]{6}$')
+
+
+class CancelDeletion(Strict):
+    currentPassword: SecretStr = Field(min_length=1, max_length=128)

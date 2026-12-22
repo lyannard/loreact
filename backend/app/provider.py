@@ -70,3 +70,12 @@ class SupabaseAuth:
 
     def logout(self, token):
         return self.call('POST', 'logout', token=token, params={'scope': 'local'})
+
+    def exchange(self, code, verifier):
+        return self.call(
+            "POST", "token", {"auth_code": code, "code_verifier": verifier},
+            params={"grant_type": "pkce"},
+        )
+
+    def change_email(self, token, email):
+        return self.call("PUT", "user", {"email": email}, token=token)

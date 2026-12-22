@@ -1,4 +1,4 @@
-"""Run as migration owner after 0005. Grant capabilities to dedicated NOLOGIN groups."""
+"""Run as migration owner after 0006. Grant capabilities to dedicated NOLOGIN groups."""
 
 import os
 import re
@@ -30,6 +30,7 @@ def provision(conn, prefix="loreact"):
         loreact_private.memberships,loreact_private.invitations,loreact_private.work_items TO {api}""")
     sql(f"""GRANT SELECT,INSERT,UPDATE ON loreact_private.loreact_profiles,
         loreact_private.organizations,loreact_private.support_cases,loreact_private.request_claims TO {api}""")
+    sql(f"GRANT SELECT,INSERT,DELETE ON loreact_private.auth_flows TO {api}")
     sql(f"GRANT SELECT,INSERT,DELETE ON loreact_private.member_grants TO {api}")
     sql(f"""GRANT SELECT,INSERT ON loreact_private.org_audit,loreact_private.support_events,
         loreact_private.tenant_controls,loreact_private.dispatch,loreact_private.private_objects TO {api}""")

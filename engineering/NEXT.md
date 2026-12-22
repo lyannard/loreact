@@ -1,3 +1,11 @@
+# B03 | Receive and map private documents
+
+Start from the [B02 runbook](../docs/B02.md), [test record](BUILD_STATUS.md) and [contract inventory](contracts/b02.json). Complete outstanding browser and hosted checks as credentials become available. Keep public registration, confidential inputs and payments gated until the applicable reviews pass.
+
+Read [document requirements](09_DOCUMENTS.md) and [production roadmap](ROADMAP.md). Use a new migration after 0006_identity_flows. Preserve tenant controls, receipts, approved manual work and demo isolation. Implement authorized private quarantine, digest verification, isolated parsing, traceable mapping, approval and cleanup. Check the 200-candidate commercial limit, interruption, unsupported inputs, cross-company denial and membership changes. Do not promote existing manual imports into billable jobs.
+
+---
+
 # B02 • Complete identity, onboarding and invitation flows
 
 Use docs/B01.md first. Keep 0005_boundaries and app/schema_b01.py immutable. Start with the offline suite and the PostgreSQL job in .github/workflows/b01.yml. Validate pending Windows, container, hosted proxy and browser checks. Never point pytest at a shared environment.

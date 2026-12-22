@@ -19,7 +19,7 @@ from pydantic import (
     field_validator,
 )
 from sqlalchemy import delete, func, select, update, text, insert
-from . import boundaries as bounds, dispatch
+from . import boundaries as bounds, dispatch, invitations
 from .schema_b01 import grants, limits
 
 from .errors import ApiError
@@ -56,8 +56,13 @@ class Command(Strict):
     version: int = Field(gt=0, strict=True)
 
 
+class SendInvitation(Command):
+    email: EmailStr
+
+
 class Invite(Command):
     action: Literal["invite"]
+    renew: bool = False
     email: EmailStr
     role: Role
 
@@ -127,6 +132,12 @@ class ReadUpdates(Command):
 class RuleAction(Command):
     action: Literal["runChecks", "withdraw"]
     item: Name
+
+
+class SetupStep(Command):
+    action: Literal["setupStep"]
+    field: Literal["size", "duties", "tools", "tour"]
+    value: Note
 
 
 class Personal(Command):
@@ -223,6 +234,7 @@ Change = Annotated[
     | ReadUpdates
     | RuleAction
     | Personal
+    | SetupStep
     | Decision
     | FollowUp
     | Meeting
@@ -674,9 +686,26 @@ def change(db, org, actor, role, cmd):
         require(owner)
         org.preferences = json.dumps(cmd.model_dump(exclude={"version", "action"}))
         return "Company preferences saved", ""
+    if isinstance(cmd, SetupStep):
+        member = db.get(Membership, (actor.id, org.id))
+        pref = json.loads(member.preferences or "{}")
+        if cmd.field == "size":
+            require(cmd.value in ("1–10", "11–50", "51–200", "201–500", "501+", "Unknown"),
+                    "Choose a company size.", 422)
+        if cmd.field == "tools":
+            require(len(cmd.value) <= 80, "Enter up to 80 characters.", 422)
+        if cmd.field == "tour":
+            require(cmd.value in ("start", "skip") and all(pref.get(k) for k in ("size", "duties", "tools")),
+                    "Finish your work profile first.", 422)
+            pref.pop("onboarding", None)
+        pref[cmd.field] = cmd.value
+        member.preferences = json.dumps(pref)
+        return "Work profile updated", actor.id
     if isinstance(cmd, Personal):
         member = db.get(Membership, (actor.id, org.id))
-        member.preferences = json.dumps(cmd.model_dump(exclude={"version", "action"}))
+        preferences = json.loads(member.preferences or "{}")
+        preferences.update(cmd.model_dump(exclude={"version", "action"}))
+        member.preferences = json.dumps(preferences)
         return "Work preferences saved", actor.id
     if isinstance(cmd, SettingsChange):
         require(owner)
@@ -706,6 +735,10 @@ def change(db, org, actor, role, cmd):
             "This person is already a member.",
             409,
         )
+        if cmd.renew:
+            require(old and old.role == cmd.role, "Refresh your invitation list.", 409)
+            old.expires = now() + 604800
+            return "Invitation renewed", email
         require(not old or old.expires <= now(), "An invitation is already open.", 409)
         db.execute(delete(Invitation).where(Invitation.org == org.id, Invitation.expires <= now()))
         require(
@@ -840,7 +873,7 @@ def mount(app, current, current_mutation, rate_limit, reauthenticate, provider):
             db.add(org)
             db.flush()
             db.execute(insert(limits).values(org=org.id))
-            db.add(Membership(org=org.id, user=actor.id, role="Admin"))
+            db.add(Membership(org=org.id, user=actor.id, preferences='{"onboarding":true}', role="Admin"))
             audit(db, org, actor.id, "Organization created")
             claim.finish(org.id, org.version)
             return claim.result({"id": org.id})
@@ -873,11 +906,31 @@ def mount(app, current, current_mutation, rate_limit, reauthenticate, provider):
                 403,
             )
             advance(db, org, org.version)
-            db.add(Membership(org=org.id, user=actor.id, role=invite.role))
+            db.add(Membership(org=org.id, user=actor.id, preferences='{"onboarding":true}', role=invite.role))
             db.delete(invite)
             audit(db, org, actor.id, "Member joined as " + invite.role)
             claim.finish(org.id, org.version)
             return claim.result({"id": org.id})
+
+    @app.post(BASE + "/{key}/invitations/send")
+    def deliver(key: str, body: SendInvitation, request: Request, auth=Depends(current_mutation)):
+        settings = app.state.settings
+        require(settings.invitation_mail_enabled, "Email delivery is disabled.", 403)
+        address = str(body.email).lower()
+        rate_limit(request, "mail-sender", auth[1].id, 10)
+        with factory() as db:
+            actor = identity(db, auth)
+            org = bounds.workspace_scope(db, actor.id, key)
+            role = get_role(db, org, actor.id)
+            require(role in ("Owner", "Admin"))
+            invitation = db.get(Invitation, (address, key))
+            require(org.version == body.version and not org.locked and invitation
+                    and invitation.expires > now(), "Refresh the invitation list.", 409)
+            require(role == "Owner" or invitation.role != "Admin")
+            details = (org.name, org.code, invitation.expires)
+        rate_limit(request, "mail-recipient", address, 3)
+        invitations.send(settings, address, *details)
+        return {"accepted": True}
 
     @app.get(BASE + "/{key}")
     def detail(key: str, auth=Depends(current)):
@@ -896,6 +949,7 @@ def mount(app, current, current_mutation, rate_limit, reauthenticate, provider):
                 members=[],
                 items=[],
             )
+            result["onboarding"] = result["personal"].pop("onboarding", False)
             capabilities = {}
             for subject, ability in db.execute(
                 select(grants.c.subject, grants.c.capability)
@@ -928,6 +982,7 @@ def mount(app, current, current_mutation, rate_limit, reauthenticate, provider):
                     companyPreferences=json.loads(org.preferences or "{}"),
                     code=org.code,
                     locked=org.locked,
+                    invitationMail=app.state.settings.invitation_mail_enabled,
                     invitations=[
                         dict(email=i.email, role=i.role, expires=i.expires)
                         for i in db.scalars(select(Invitation).where(Invitation.org == key))
@@ -959,12 +1014,14 @@ def mount(app, current, current_mutation, rate_limit, reauthenticate, provider):
     @app.post(BASE + "/{key}")
     def command(key: str, body: Change, request: Request, auth=Depends(current_mutation)):
         rate_limit(request, "workspace", auth[1].id, 100)
+        if isinstance(body, Invite):
+            rate_limit(request, "invite", auth[1].id, 12)
         if isinstance(body, (Transfer, GrantChange)):
             rate_limit(request, "transfer", auth[1].id, 3)
             with factory() as db:
                 actor = identity(db, auth)
                 require(get_role(db, bounds.workspace_scope(db, actor.id, key), actor.id) == "Owner")
-                token = reauthenticate(actor, body.password.get_secret_value())
+                token = reauthenticate(actor, body.password.get_secret_value(), auth[0].digest)
                 provider.logout(token)
         with factory.begin() as db:
             actor = identity(db, auth)

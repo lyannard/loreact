@@ -1,4 +1,4 @@
-name: B01
+name: B02
 on: [push, pull_request]
 permissions:
   contents: read

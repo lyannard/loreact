@@ -1,4 +1,4 @@
-"""Exercise a running B01 local stack with a fresh synthetic identity."""
+"""Exercise a running B02 local stack with a fresh synthetic identity."""
 
 import re
 import secrets
@@ -78,6 +78,43 @@ def smoke():
             client.get(path + "/" + org["id"] + "/requests/" + org["operationId"]).json()["status"]
             == "committed"
         )
+        detail = path + "/" + org["id"]
+        owner = client.get(detail).raise_for_status().json()
+        other_email = f"invited-{secrets.token_hex(5)}@example.com"
+        r = client.post(
+            detail,
+            json=dict(action="invite", email=other_email, role="Expert", version=owner["version"]),
+            headers={"origin": ORIGIN, "x-csrf-token": token, "Idempotency-Key": secrets.token_hex(16)},
+        )
+        r.raise_for_status()
+        with httpx.Client(base_url=ORIGIN, trust_env=False, headers={"origin": ORIGIN}) as member:
+            def auth_post(route, **data):
+                pre = member.get("/api/v1/auth/csrf").raise_for_status().json()
+                return member.post("/api/v1/auth/" + route, json=data,
+                                   headers={"x-csrf-token": pre["csrfToken"]}).raise_for_status().json()
+
+            auth_post("signup", email=other_email, password=secrets.token_urlsafe(24),
+                      consent=True, policyVersion="local-only")
+            otp = wait(INBOX, re.escape(other_email) + r"</td><td>email</td><td>([0-9]{6})").group(1)
+            user = auth_post("verify", code=otp)
+            member.headers["x-csrf-token"] = user["csrfToken"]
+            member.post("/api/v1/account/consent", json={"consent": True, "policyVersion": "local-only"}).raise_for_status()
+            assert member.get(detail).status_code == 404
+            member.post(path + "/join", json={"code": owner["code"]}).raise_for_status()
+            for field, value in [("size", "11–50"), ("duties", "Check catalogs"),
+                                 ("tools", "Spreadsheet"), ("tour", "skip")]:
+                snapshot = member.get(detail).raise_for_status().json()
+                assert snapshot["role"] == "Expert" and snapshot["onboarding"]
+                member.post(detail, json=dict(action="setupStep", version=snapshot["version"],
+                                             field=field, value=value)).raise_for_status()
+            assert not member.get(detail).json()["onboarding"]
+            latest = client.get(detail).raise_for_status().json()
+            assert latest["personal"] == {}
+            subject = next(m["id"] for m in latest["members"] if m["role"] == "Expert")
+            client.post(detail, json=dict(action="remove", user=subject, version=latest["version"]),
+                        headers={"origin": ORIGIN, "x-csrf-token": token}).raise_for_status()
+            assert member.get(detail).status_code == 404
+            print("PASS invitation, verified membership, work profile, removal and stale access denial")
         call("auth/logout", {}, token=account["csrfToken"])
         assert client.get("/api/v1/account").status_code == 401
         call("auth/verify", verify, 400)

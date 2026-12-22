@@ -106,7 +106,7 @@ class Identity:
                 if path == "verify":
                     found = db.execute(
                         "DELETE FROM mail WHERE email=? AND purpose=? AND code=? AND expires>? AND delivered=1",
-                        (email, data["type"], data["token"], now),
+                        (email, "email" if data["type"] == "signup" else data["type"], data["token"], now),
                     )
                     if found.rowcount != 1:
                         return reject

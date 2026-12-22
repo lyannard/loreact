@@ -127,8 +127,12 @@ class Claim:
         if key is None:  # old clients still rely on expectedVersion
             return
         tag = fingerprint(key)
+        excluded = {"password"}
+        # Keep retries of invitations sent before the B02 upgrade compatible.
+        if getattr(body, "action", "") == "invite" and not body.renew:
+            excluded.add("renew")
         canonical = json.dumps(
-            body.model_dump(mode="json", exclude={"password"}), sort_keys=True, separators=(",", ":")
+            body.model_dump(mode="json", exclude=excluded), sort_keys=True, separators=(",", ":")
         )
         digest = hmac.new(
             request.app.state.settings.csrf_secret.encode(), canonical.encode(), "sha256"

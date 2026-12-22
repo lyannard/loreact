@@ -430,3 +430,13 @@ th {
         margin-bottom: 20px;
     }
 }
+
+#view section > label + button[data-do='profile'],
+#pop label + button.secondary {
+    margin-top: 16px;
+}
+#pop textarea[readonly] {
+    width: 100%;
+    min-height: 9rem;
+    margin-bottom: 12px;
+}
