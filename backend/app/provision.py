@@ -1,4 +1,4 @@
-"""Run as migration owner after 0006. Grant capabilities to dedicated NOLOGIN groups."""
+"""Run as migration owner after 0007. Grant capabilities to dedicated NOLOGIN groups."""
 
 import os
 import re
@@ -36,6 +36,12 @@ def provision(conn, prefix="loreact"):
         loreact_private.tenant_controls,loreact_private.dispatch,loreact_private.private_objects TO {api}""")
     sql(f"""GRANT EXECUTE ON FUNCTION loreact_private.invite_target(text),loreact_private.code_used(text),
         loreact_private.staff_totals(),loreact_private.active_member(text) TO {api}""")
+    sql(f"GRANT SELECT,INSERT,UPDATE ON loreact_private.sources TO {api}")
+    sql(f"GRANT SELECT,INSERT ON loreact_private.source_maps TO {api}")
+    sql(f"GRANT SELECT,INSERT ON loreact_private.source_exports TO {worker}")
+    sql(f"GRANT SELECT,UPDATE ON loreact_private.sources TO {worker}")
+    sql(f"GRANT DELETE ON loreact_private.private_objects TO {worker}, {api}")
+    sql(f"GRANT EXECUTE ON FUNCTION loreact_private.next_document() TO {worker}")
     sql(f"GRANT EXECUTE ON FUNCTION loreact_private.next_change() TO {worker}")
     sql(f"GRANT SELECT,INSERT,UPDATE ON loreact_private.workspace_heads TO {worker}")
     sql(f"GRANT SELECT ON loreact_private.workspace_heads TO {reporter}")
@@ -53,11 +59,11 @@ def check_runtime(conn):
         AND NOT has_schema_privilege('loreact_private','CREATE')
         AND NOT has_table_privilege('loreact_private.org_audit','UPDATE,DELETE,TRUNCATE')
         AND has_table_privilege('loreact_private.org_audit','INSERT')
-        AND (SELECT count(*)=14 AND bool_and(row_security_active(c.oid))
+        AND (SELECT count(*)=17 AND bool_and(row_security_active(c.oid))
              FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
              WHERE n.nspname='loreact_private' AND c.relname IN
              ('organizations','memberships','invitations','work_items','org_audit',
-             'support_cases','support_events','member_grants','dispatch','private_objects','request_claims','consumer_receipts','workspace_heads','tenant_controls'))
+             'support_cases','support_events','member_grants','dispatch','private_objects','request_claims','consumer_receipts','workspace_heads','tenant_controls','sources','source_maps','source_exports'))
         FROM pg_roles WHERE rolname=current_user""")
     )
     if not restricted:

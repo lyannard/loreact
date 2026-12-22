@@ -1,4 +1,4 @@
-name: B02
+name: B03
 on: [push, pull_request]
 permissions:
   contents: read
@@ -35,6 +35,11 @@ jobs:
         run: |
           (cd backend && python -m pytest -q)
           python scripts/integration.py
+      - name: Inspect synthetic files with ClamAV
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends clamav-daemon
+          python scripts/scanner_check.py
       - name: Browser regression
         run: |
           python -m pip install playwright==1.62.0

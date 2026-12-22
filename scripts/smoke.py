@@ -1,5 +1,6 @@
-"""Exercise a running B02 local stack with a fresh synthetic identity."""
+"""Exercise a running B03 local stack with a fresh synthetic identity."""
 
+import hashlib
 import re
 import secrets
 import time
@@ -80,6 +81,35 @@ def smoke():
         )
         detail = path + "/" + org["id"]
         owner = client.get(detail).raise_for_status().json()
+        raw = b"SKU,Name,Pitch\n0007,Hex bolt,\n"
+        documents = detail + "/documents"
+        def document_post(url, body):
+            return client.post(url, json=body, headers={
+                **headers, "Idempotency-Key": secrets.token_hex(16)
+            }).raise_for_status().json()
+
+        source = document_post(documents, {
+            "name": "parts.csv", "mime": "text/csv", "size": len(raw),
+            "sha256": hashlib.sha256(raw).hexdigest(),
+        })
+        url = documents + "/" + source["id"]
+        client.put(url + "/content?offset=0", content=raw,
+                   headers={**headers, "Content-Type": "application/octet-stream"}).raise_for_status()
+        document_post(url + "/complete", {})
+        for _ in range(80):
+            result = client.get(url).raise_for_status().json()
+            if result["status"] in ("ready", "rejected"):
+                break
+            time.sleep(0.25)
+        assert result["status"] == "ready", result.get("reason") or result["status"]
+        assert result["sheets"][0]["rows"][0]["values"] == ["0007", "Hex bolt", ""]
+        approved = document_post(url + "/approve", dict(
+            sheet=0, columns=result["sheets"][0]["suggested"], version=0,
+            unit="mm", currency="IDR", confirmed=True,
+        ))
+        assert approved["version"] == 1 and approved["digest"] == client.get(url).json()["mapping"]["digest"]
+        assert "Hex bolt" not in client.get(detail).text
+        print("PASS registered upload, background inspection, evidence and mapping approval")
         other_email = f"invited-{secrets.token_hex(5)}@example.com"
         r = client.post(
             detail,
@@ -108,6 +138,8 @@ def smoke():
                 member.post(detail, json=dict(action="setupStep", version=snapshot["version"],
                                              field=field, value=value)).raise_for_status()
             assert not member.get(detail).json()["onboarding"]
+            assert member.get(url).status_code == 404
+            assert member.get(documents).json()["items"] == []
             latest = client.get(detail).raise_for_status().json()
             assert latest["personal"] == {}
             subject = next(m["id"] for m in latest["members"] if m["role"] == "Expert")

@@ -815,6 +815,8 @@ def mount(app, current, current_mutation, rate_limit, reauthenticate, provider):
         bounds.bind(db, actor.id)
         return profile
 
+    from . import intake
+    intake.mount(app, current, current_mutation, identity, rate_limit)
     operations.mount(app, current, current_mutation, identity, rate_limit, reauthenticate, provider)
 
     @app.post("/api/v1/account/revoke-others")
@@ -840,6 +842,7 @@ def mount(app, current, current_mutation, rate_limit, reauthenticate, provider):
                 .order_by(Organization.name)
             ).all()
             return {
+                "documents": app.state.settings.documents_enabled,
                 "serverTime": now(),
                 "staff": operations.eligible(app, actor),
                 "sessions": [

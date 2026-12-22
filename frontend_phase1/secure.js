@@ -162,6 +162,7 @@ function render(next) {
               ['Inbox', 'Mail'],
               ['Notifications', 'AudioLines'],
               ['Tasks', 'ListChecks'],
+              ...(directory.documents ? [['Documents', 'FolderOpen']] : []),
               ['Jobs', 'Files'],
 
               ['Results', 'Package'],
@@ -210,6 +211,7 @@ function render(next) {
         Overview: overview,
 
         Tasks: tasks,
+        Documents: Sources.view,
         Jobs: jobs,
         Interviews: interviews,
         Rules: rules,
@@ -220,6 +222,7 @@ function render(next) {
     };
     $('view').innerHTML = routesView[page]();
     Flow8.mount();
+    if (page === 'Documents') Sources.list();
     if (page === 'Analytics') {
         LoreactInsights.mount($('reports'), {
             snapshot: org,
@@ -551,7 +554,7 @@ function jobs() {
         title(
             'Jobs',
             manager() ? 'Review supplier records before accepting them.' : 'Your supplier imports',
-            primary('upload', 'Import file'),
+            primary('upload', 'Manual import'),
         ) +
         section(
             '',
@@ -790,6 +793,7 @@ function download(item) {
 }
 
 async function act(action, id) {
+    if (action.startsWith('source-')) return Sources.act(action, id);
     const item = org && byId(id);
     switch (action) {
         case 'search': {
@@ -1170,10 +1174,10 @@ async function act(action, id) {
             if (!active().length)
                 return linkTo('Rules', 'An administrator must approve a rule before import.');
             return ask(
-                'Import supplier file',
+                'Manual import',
                 select('rule', 'Active rule', options(active())) +
                     input('file', 'CSV, XLSX or text PDF', '', 'type="file" accept=".csv,.xlsx,.pdf"') +
-                    '<p>Up to 200 records. Check mapped data before sharing.</p>',
+                    '<p>This imports rows directly into the workspace. Use Documents for private inspection and mapping.</p>',
                 'Map columns',
                 async (v) => {
                     if (v.file.name.length > 180)

@@ -1,3 +1,9 @@
+# Loreact B03 | Private document intake
+
+Use the [B03 setup, API and verification guide](B03.md). Start-B03.cmd launches the local stack with synthetic identity and test inspection. Database head is 0007_documents. The notes below describe earlier releases.
+
+---
+
 # Phase 7 checks
 
 Run node tests/analytics.test.cjs, backend pytest and the isolated browser flow. Verify day boundaries, rule groups, export, staff eligibility and expiry, independent claim, stale assignment, version conflict, privacy filtering and resolution. Validate the hosted provider and deployment separately as described in PHASE7.md.

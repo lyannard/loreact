@@ -1,3 +1,9 @@
+# B04 | Expert interviews and verified rules
+
+Start with the [B03 runbook](../docs/B03.md) and [roadmap](ROADMAP.md). Preserve migration 0007_documents, approval history and the existing demo. Authorize reference access before every use. Pin evidence to an approved document, version and digest. Require consent for recording, support pause and resume, and test proposed rules before human activation. Never send private material to a provider without authorization. Keep commercial effects disabled.
+
+---
+
 # B03 | Receive and map private documents
 
 Start from the [B02 runbook](../docs/B02.md), [test record](BUILD_STATUS.md) and [contract inventory](contracts/b02.json). Complete outstanding browser and hosted checks as credentials become available. Keep public registration, confidential inputs and payments gated until the applicable reviews pass.

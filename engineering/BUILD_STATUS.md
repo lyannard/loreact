@@ -1,3 +1,13 @@
+# B03 | Private documents
+
+[Runbook](../docs/B03.md) · [46 routes and 40 workspace commands](contracts/b03.json)
+
+PostgreSQL 16 passed 62 tests. SQLite passed 58 with four PostgreSQL-only checks skipped. Both local HTTP stacks completed registered upload, inspection, approval and access denial for a second ordinary member. Syntax, Node regressions, build checks and release input scan passed. Both Python runs emitted an existing Starlette/AnyIO deprecation warning. See the exact commit's GitHub checks for Docker, ClamAV and Chromium results.
+
+Hosted Supabase, production scanner signatures, deployment proxy, Windows, restore and retention acceptance remain open. Use synthetic inputs only until reviewed.
+
+---
+
 # B02 | Registered accounts and company onboarding
 
 22 December 2026 · Database revision `0006_identity_flows` · [Setup and staging](../docs/B02.md) · [Contract inventory](contracts/b02.json)

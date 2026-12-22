@@ -1,3 +1,9 @@
+# Loreact B03 | Private document intake
+
+Use the [B03 setup, API and verification guide](../docs/B03.md). Start-B03.cmd launches the local stack with synthetic identity and test inspection. Database head is 0007_documents. The notes below describe earlier releases.
+
+---
+
 # Loreact B02
 
 Start with [B02 setup and staging](../docs/B02.md). Use Start-B02.cmd for a local test inbox. For real accounts configure Supabase, PostgreSQL and HTTPS as described in the guide. The database head is 0006_identity_flows. Earlier release notes below are historical.

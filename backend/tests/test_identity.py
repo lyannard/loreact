@@ -70,7 +70,8 @@ def system(tmp_path, monkeypatch):
     privacy = tmp_path / 'privacy.txt'
     privacy.write_text('Test-only privacy')
     env = {
-        'APP_ENV': 'test', 'PUBLIC_BASE_URL': ORIGIN,
+        'APP_ENV': 'test', 'DOCUMENTS_ENABLED': 'true', 'CLAMD_HOST': '',
+        'DOCUMENT_KEY': Fernet.generate_key().decode(), 'PUBLIC_BASE_URL': ORIGIN,
         'DATABASE_URL': TEST_DATABASE or f'sqlite:///{tmp_path / "identity.db"}',
         'DEPLOYMENT_TIER': 'local', 'API_ORIGIN': None,
         'SUPABASE_URL': 'https://auth.example.com', 'SUPABASE_PUBLIC_KEY': 'test-publishable-key',

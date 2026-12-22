@@ -48,6 +48,9 @@ def serve(role, state, host):
     if role == "worker":
         import os
         from app.relay import deliver
+        from app.source_worker import process
+        from app.config import Settings
+        settings = Settings(_env_file=None)
         from app.db import make_database
 
         engine, factory = make_database(os.environ["DATABASE_URL"])
@@ -55,6 +58,7 @@ def serve(role, state, host):
         while True:
             identity.tick(role)
             if role == "worker":
+                process(factory, settings)
                 for _ in range(10):
                     if not deliver(factory):
                         break
