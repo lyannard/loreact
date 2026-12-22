@@ -4,7 +4,7 @@
 
 The B01 snapshot below remains historical. B02 adds registered email verification with a masked destination, Google PKCE and one-time reauthentication, account email changes, deletion cancellation, resumable per-member setup, invitation renewal and optional SMTP delivery. It preserves demo isolation and historical work. Migration 0006_identity_flows adds a private table for expiring sign-in transactions. Reapply runtime grants.
 
-**Current decision.** The B02 code passed local API and database checks. Docker, browser and hosted integration acceptance remain open. Continue engineering with B03 private document ingestion. Do not enable public signup, confidential files or paid delivery on the basis of local evidence.
+**Current decision.** The B02 code passed local API and database checks. Both [GitHub checks](https://github.com/lyannard/loreact/actions/runs/50952527736) passed, including Docker and Chromium. Hosted integration acceptance remains open. Continue engineering with B03 private document ingestion. Do not enable public signup, confidential files or paid delivery on the basis of local evidence.
 
 ---
 

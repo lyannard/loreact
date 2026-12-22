@@ -8,9 +8,11 @@
 | Filtered source tree | A separate file copy selected from the Docker input patterns ran the offline suite. 47 Python tests passed, four PostgreSQL-only checks skipped. Node suites, syntax checks and both static builds passed. |
 | Native HTTP tests | SQLite and PostgreSQL both passed signup, local inbox verification, invitation, join, four saved setup answers, removal, stale access denial, logout and recovery. |
 | Contracts | 39 API and health handlers, 40 workspace commands and 54 historical proposals. |
-| Open | Run actual Docker Compose, Windows and Chromium checks. Confirm real Supabase emails, Google redirects, secure address change, SMTP delivery and Vercel proxy behavior in staging. |
+| [GitHub Actions on 920fdd0](https://github.com/lyannard/loreact/actions/runs/50952527736) | Both foundation and containers passed. The production image, Compose QA, local stack, real HTTP services, PostgreSQL suite and Chromium tests all succeeded. |
+| Browser coverage | Registered signup, refresh during onboarding, tour or skip and demo isolation at 390 and 1280 px. Demo and recorded workspace regressions at 320 and 1280 px. |
+| Open | Test Windows locally. Confirm real Supabase emails, Google redirects, secure address change, SMTP delivery and Vercel proxy behavior in staging. |
 
-Counts overlap. One existing Starlette/AnyIO deprecation warning appeared. External provider boundaries used local identity or HTTP and SMTP test doubles. The filtered copy is a file inclusion check. Docker was unavailable, and the installed Chromium launcher lacked its executable. The browser download was blocked. No production accounts were created and no external email was sent.
+Counts overlap. One existing Starlette/AnyIO deprecation warning appeared. External provider boundaries used local identity or HTTP and SMTP test doubles. The filtered copy is a file inclusion check. Docker and Chromium were verified separately by GitHub Actions on Ubuntu. The development image now directs the pytest cache to the writable temporary directory. No production accounts were created and no external email was sent.
 
 ---
 
