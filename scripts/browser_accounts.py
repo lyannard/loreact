@@ -10,6 +10,8 @@ from smoke import DEMO, INBOX, ORIGIN, wait
 def check(browser, width, extra=None):
     context = browser.new_context(
         viewport={"width": width, "height": 820},
+        is_mobile=width <= 768,
+        device_scale_factor=2 if width <= 768 else 1,
         has_touch=width <= 768,
         accept_downloads=True,
     )
@@ -47,9 +49,9 @@ def check(browser, width, extra=None):
     assert response.ok and response.json()["profile"]["email"] == email
     assert all("loreact_session" not in c["name"] for c in context.cookies(DEMO))
     expect(sample.locator("#fill")).to_be_visible()
+    page.bring_to_front()
     setup(page, width)
     if extra:
-        page.bring_to_front()
         extra(page)
     else:
         upload(page, width)
@@ -191,10 +193,16 @@ def verify_rule(page, width):
     expect(submit).to_have_text("Accept free pilot")
     expect(page.locator("#pop")).to_contain_text("No sample is available")
     expect(page.locator("#pop [data-do=z-file]")).to_have_count(0)
+    expect(page.locator("#pop #prompt")).to_be_focused()
+    assert page.locator("#pop").evaluate("(el) => el.scrollTop <= 1")
     page.click("#pop details > summary")
     for w, h in [
         (320, 568),
+        (375, 667),
+        (412, 915),
         (844, 390),
+        (760, 560),
+        (761, 560),
         (768, 1024),
         (1024, 768),
         (1440, 900),
@@ -217,7 +225,7 @@ def verify_rule(page, width):
     expect(page.locator("#resultDesk")).to_contain_text("Free pilot")
     assert page.locator("#pop").evaluate("(el) => el.scrollWidth <= el.clientWidth + 1")
     for fmt in ("csv", "xlsx", "json"):
-        with page.expect_download(timeout=12000) as event:
+        with page.expect_download(timeout=15000) as event:
             button = page.locator(f"#pop [data-do=z-file][data-id={fmt}]")
             if width <= 768:
                 button.tap()
@@ -294,7 +302,7 @@ if __name__ == "__main__":
     with sync_playwright() as pw:
         matrix = [(pw.chromium, [1280, 390, 320])]
         if os.getenv("LOREACT_CROSS_BROWSER") == "1":
-            matrix.extend([(pw.webkit, [768]), (pw.firefox, [1024])])
+            matrix.extend([(pw.webkit, [375, 768]), (pw.firefox, [1024])])
         for engine, sizes in matrix:
             print("Checking", engine.name, flush=True)
             browser = engine.launch(

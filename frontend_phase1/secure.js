@@ -612,7 +612,13 @@ function ask(heading, fields, submit, fn) {
         ${submit ? `<button class="solid" type="submit">${esc(submit)}</button>` : ''}</div></form>`;
     if (!pop.open) pop.showModal();
     pop.scrollTop = 0;
-    pop.querySelector('input,textarea,select,button')?.focus();
+    if (pop.querySelector('.result-panel')) {
+        const title = pop.querySelector('#prompt');
+        title.tabIndex = -1;
+        title.focus({ preventScroll: true });
+    } else {
+        pop.querySelector('input,textarea,select,button')?.focus();
+    }
     pop.querySelector('form').onsubmit = (event) => {
         event.preventDefault();
         if (!submit) return;

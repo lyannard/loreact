@@ -232,7 +232,7 @@ const JobBudget = (() => {
         if (q.state === 'Review' && q.counts?.pending)
             html += row(
                 'Human review required',
-                q.counts.pending + ' open · Resolve outstanding tasks before acknowledgement.',
+                q.counts.pending + ' open · Resolve outstanding tasks before acceptance.',
                 btn('r-job', 'View tasks', q.job),
             );
         else if (q.state === 'Review' || q.state === 'Accepted')

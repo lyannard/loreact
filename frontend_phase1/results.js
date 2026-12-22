@@ -120,6 +120,10 @@ const ResultDesk = (() => {
             row('Rule revision ' + m.revision, m.rule) +
             row('Mapping ' + m.mapping, m.mappingHash) +
             row('Source digest', m.source) +
+            (m.reference
+                ? row('Reference digest', m.reference.sourceHash) +
+                  row('Reference mapping ' + m.reference.mapping, m.reference.mappingHash)
+                : '') +
             row('Measurements and prices', 'Dimensions in mm · IDR per pack · Unit cost in IDR') +
             row('Terms', m.terms + ' · ' + m.retentionDays + ' days of access after acceptance') +
             '</details>';

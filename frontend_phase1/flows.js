@@ -106,7 +106,7 @@ const Flow8 = (() => {
         return (
             title(
                 'Results',
-                'Accepted records, disputes and archived files.',
+                'Review completed jobs, resolve disputes and download accepted records.',
                 btn('go', 'Data exports', 'Data exports'),
             ) +
             ResultDesk.slot() +
@@ -241,7 +241,7 @@ const Flow8 = (() => {
             section(
                 'File exchange',
                 row(
-                    'CSV and JSON',
+                    'CSV, XLSX and JSON',
                     'Export accepted records for spreadsheet or ERP import.',
                     btn('go', 'Data exports', 'Data exports'),
                 ) + row('Supplier files', 'CSV, XLSX and selectable PDF tables.', btn('go', 'Jobs', 'Jobs')),

@@ -294,3 +294,61 @@ def test_race_settlement(system):
         and len({r.json()["id"] for r in replies}) == 1
     )
     assert c.amounts() == {"available": 1995000, "reserved": 0}
+
+
+def test_reject_releases_entire_hold_once(system):
+    c = ready(system)
+    path = c.result_path()
+    key = uuid4().hex
+    cmd = action(c, "reject", evidence="Wrong source pack size")
+    rejected = c.post(path, cmd, key)
+    assert c.post(path, cmd, key) == rejected
+    assert c.amounts() == {"available": 2000000, "reserved": 0}
+    assert c.totals() == [1, 2, 1]
+    assert c.owner.get(path + "/" + c.job).status_code == 404
+    assert c.owner.get(path + "?accepted=true").json()["items"] == []
+
+
+def test_abort_after_posting_rolls_back_entire_acceptance(system, monkeypatch):
+    c = ready(system)
+    path = c.result_path()
+    key = uuid4().hex
+    cmd = c.accept(c.job)
+    before = c.amounts()
+
+    def unavailable(*args):
+        raise results.ApiError(503, "audit_unavailable", "Retry later.")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(results, "record", unavailable)
+        c.post(path, cmd, key, status=503)
+    assert c.amounts() == before
+    assert c.preview(c.job)["receipt"] is None
+    permit(c, status=403)
+    result = c.post(path, cmd, key)
+    assert c.preview(c.job)["receipt"]["id"] == result["id"]
+    assert c.amounts() == {"available": 1995000, "reserved": 0}
+
+
+def test_pilot_has_no_refundable_payment(system):
+    c = Catalog(system, rate=0, credit=0)
+    c.start_job()
+    c.step()
+    op = operator(c, system)
+    path = c.result_path()
+    c.post(path, c.accept(c.job))
+    receipt = c.preview(c.job)["receipt"]
+    assert receipt["pilot"] and receipt["amount"] == receipt["released"] == 0
+    ticket = permit(c)
+    c.post(path, action(c, "dispute", evidence="Verified wrong source"))
+    case = op.get(OPS).json()["items"][0]
+    assert case["pilot"] and case["delivered"]
+    owner = c.owner
+    c.owner = op
+    decision = {"id": case["id"], "action": "Refund", "reason": "Wrong source file"}
+    c.post(OPS, decision, status=409)
+    c.post(OPS, decision | {"action": "Revoke"})
+    c.owner = owner
+    fetch(c, ticket, 403)
+    assert c.preview(c.job)["revoked"]
+    assert c.totals() == [1, 0, 1]
