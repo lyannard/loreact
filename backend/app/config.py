@@ -28,6 +28,10 @@ class Settings(BaseSettings):
     model_calls_enabled: bool = False
     external_writes_enabled: bool = False
     staff_actions_enabled: bool = True
+    documents_enabled: bool = False
+    document_key: str = Field(default="", repr=False)
+    clamd_host: str = ""
+    clamd_port: int = Field(default=3310, ge=1, le=65535)
     registration_enabled: bool = False
     google_enabled: bool = False
     email_change_enabled: bool = False
@@ -136,6 +140,10 @@ class Settings(BaseSettings):
         Fernet(self.session_encryption_key.encode())
         if len(self.csrf_secret) < 32 or not 60 <= self.session_seconds <= 3600:
             raise ValueError("Invalid CSRF secret or session lifetime")
+        if self.documents_enabled and hosted:
+            if not self.clamd_host or self.document_key == self.session_encryption_key:
+                raise ValueError("Private uploads require ClamAV and a dedicated encryption key")
+            Fernet(self.document_key.encode())
         if self.invitation_mail_enabled and (
             not all((self.smtp_host, self.smtp_user, self.smtp_password))
             or "@" not in self.smtp_sender

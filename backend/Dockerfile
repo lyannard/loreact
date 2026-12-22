@@ -2,6 +2,7 @@ FROM node:22-bookworm-slim AS node
 FROM python:3.12-slim-bookworm AS base
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 WORKDIR /srv/loreact
+RUN apt-get update && apt-get install -y --no-install-recommends libseccomp2 && rm -rf /var/lib/apt/lists/*
 COPY backend/requirements.txt backend/constraints.txt backend/
 RUN pip install --no-cache-dir -r backend/requirements.txt && useradd -r -u 10001 loreact
 COPY backend/app backend/app

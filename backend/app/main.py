@@ -1,6 +1,7 @@
 import hashlib
 import hmac
 import logging
+import re
 import json
 import secrets
 import time
@@ -23,7 +24,7 @@ from .config import Settings
 from .boundaries import bind
 from .db import make_database
 from .errors import ApiError
-from . import workspace, factors, google
+from . import workspace, factors, google, dispatch
 from .models import Organization, Profile, RateWindow, Session
 from .provider import SupabaseAuth
 from .schemas import (
@@ -34,7 +35,7 @@ from .schemas import (
 LOG = logging.getLogger('loreact')
 ROOT = Path(__file__).resolve().parents[2]
 PREFIX = '/api/v1'
-REVISION = '0006_identity_flows'
+REVISION = '0007_documents'
 
 
 def digest(value: str) -> str:
@@ -98,7 +99,7 @@ def create_app(settings: Settings | None = None, provider_transport=None) -> Fas
             provider.client.close()
             engine.dispose()
 
-    app = FastAPI(title='Loreact', version="0.12.0", lifespan=lifespan,
+    app = FastAPI(title='Loreact', version="0.13.0", lifespan=lifespan,
                   docs_url=None, redoc_url=None, openapi_url=None)
     hosts = [urlsplit(settings.public_base_url).hostname]
     if settings.api_origin:
@@ -112,13 +113,17 @@ def create_app(settings: Settings | None = None, provider_transport=None) -> Fas
         request.state.request_id = uuid.uuid4().hex
         # Reject oversized and chunked API request bodies before JSON parsing.
         if request.url.path.startswith(PREFIX) and request.method in ('POST', 'PATCH', 'PUT', 'DELETE'):
+            raw = request.method == 'PUT' and re.fullmatch(
+                r'/api/v1/workspaces/[a-f0-9-]{36}/documents/[a-f0-9-]{36}/content', request.url.path
+            )
+            limit = 1048576 if raw else (262144 if request.url.path.startswith(PREFIX + '/workspaces/') else 16384)
             length = request.headers.get('content-length')
             if length is None:
                 response = JSONResponse({'message': 'Length required.', 'code': 'length_required', 'requestId': request.state.request_id}, 411)
-            elif not length.isdigit() or len(length) > 6 or int(length) > (262144 if request.url.path.startswith(PREFIX + '/workspaces/') else 16384):
+            elif not length.isdigit() or len(length) > 7 or int(length) > limit:
                 response = JSONResponse({'message': 'Request too large.', 'code': 'body_limit', 'requestId': request.state.request_id}, 413)
-            elif request.headers.get('content-type', '').split(';', 1)[0].strip().lower() != 'application/json':
-                response = JSONResponse({'message': 'JSON required.', 'code': 'content_type', 'requestId': request.state.request_id}, 415)
+            elif request.headers.get('content-type', '').split(';', 1)[0].strip().lower() != ('application/octet-stream' if raw else 'application/json'):
+                response = JSONResponse({'message': 'Unexpected request format.', 'code': 'content_type', 'requestId': request.state.request_id}, 415)
             elif request.headers.get('origin') != settings.public_base_url:
                 response = JSONResponse({'message': 'Origin not allowed.', 'code': 'origin', 'requestId': request.state.request_id}, 403)
             else:
@@ -144,6 +149,10 @@ def create_app(settings: Settings | None = None, provider_transport=None) -> Fas
     async def api_error(request: Request, exc: ApiError):
         extra = {'Retry-After': '300'} if exc.status == 429 else {}
         return JSONResponse({'message': exc.message, 'code': exc.code, 'requestId': request.state.request_id}, exc.status, headers=extra)
+
+    @app.exception_handler(dispatch.LeaseLost)
+    async def conflict(request: Request, _exc: dispatch.LeaseLost):
+        return await api_error(request, ApiError(409, 'conflict', 'The document changed. Refresh and try again.'))
 
     @app.exception_handler(RequestValidationError)
     async def validation_error(request: Request, _exc: RequestValidationError):
@@ -300,7 +309,7 @@ def create_app(settings: Settings | None = None, provider_transport=None) -> Fas
             check_database()
         except (SQLAlchemyError, RuntimeError):
             return JSONResponse({'status': 'unavailable'}, 503)
-        return {'status': 'ok', 'database': 'ready', 'phase': "B02", "tier": settings.deployment_tier, "revision": REVISION}
+        return {'status': 'ok', 'database': 'ready', 'phase': "B03", "tier": settings.deployment_tier, "revision": REVISION}
 
     @app.get(PREFIX + '/auth/csrf')
     def preauth(request: Request, response: Response):
@@ -568,7 +577,7 @@ def create_app(settings: Settings | None = None, provider_transport=None) -> Fas
 
     @app.get('/{filename}')
     def public_file(filename: str):
-        if filename in {'login.html', 'signup.html', 'verify.html', 'recover.html', 'phase1.js', 'step-up.js', 'phase1.css', 'secure.js', 'secure.css', 'flows.js', 'flows.css'}:
+        if filename in {'login.html', 'signup.html', 'verify.html', 'recover.html', 'phase1.js', 'step-up.js', 'intake.js', 'phase1.css', 'secure.js', 'secure.css', 'flows.js', 'flows.css'}:
             return FileResponse(ROOT / 'frontend_phase1' / filename)
         if filename in {'styles.css', 'app.js', 'liquid.js', 'faq.js', 'auth-mode.js', 'auth.css', 'rays.js', 'dashboard.css', 'icons.js', 'documents.js', 'insights.js', 'operations.js', 'insights.css', 'delivery.js', 'delivery.css', 'chimes.js'}:
             return FileResponse(ROOT / filename)

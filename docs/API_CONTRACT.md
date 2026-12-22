@@ -1,3 +1,9 @@
+# Loreact B03 | Private document intake
+
+Use the [B03 setup, API and verification guide](B03.md). Start-B03.cmd launches the local stack with synthetic identity and test inspection. Database head is 0007_documents. The notes below describe earlier releases.
+
+---
+
 # Phase 7 | Support and operations
 
 All routes use /api/v1, existing verified sessions and the Phase 6 mutation protections. The workspace directory adds a staff eligibility boolean. Analytics uses authorized job summaries from the workspace snapshot. No client-supplied metrics are trusted for operational actions.

@@ -45,9 +45,39 @@ def check(browser, width):
     assert all("loreact_session" not in c["name"] for c in context.cookies(DEMO))
     expect(sample.locator("#fill")).to_be_visible()
     setup(page, width)
+    upload(page, width)
     assert not errors, errors
     context.close()
-    print("PASS registered onboarding and demo isolation", width)
+    print("PASS registered onboarding, document mapping and demo isolation", width)
+
+
+def upload(page, width):
+    def documents():
+        if width < 760:
+            page.click('#menu')
+        page.click('nav [data-id=Documents]')
+
+    documents()
+    page.click('[data-do=source-new]')
+    page.set_input_files('#pop input[type=file]', {
+        "name": "parts.csv", "mimeType": "text/csv",
+        "buffer": b"SKU,Name,Pitch\n0007,Hex bolt,\n",
+    })
+    page.click('#pop button[type=submit]')
+    page.locator('[data-do=source-map]').click(timeout=30000)
+    expect(page.locator('#sourceEvidence')).to_contain_text("0007")
+    expect(page.locator('#sourceEvidence')).to_contain_text("Missing")
+    page.select_option('#pop select[name=unit]', 'mm')
+    page.select_option('#pop select[name=currency]', 'IDR')
+    page.check('#pop [name=confirmed]')
+    assert page.locator('#pop').evaluate('(el) => el.scrollWidth <= el.clientWidth')
+    page.click('#pop button[type=submit]')
+    expect(page.locator('#sourceList')).to_contain_text('Version 1')
+    page.reload()
+    expect(page.locator('#view [data-do=tour]')).to_be_visible()
+    documents()
+    expect(page.locator('#sourceList')).to_contain_text('Version 1')
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
 
 
 def setup(page, width):

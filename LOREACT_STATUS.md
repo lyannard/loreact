@@ -1,3 +1,13 @@
+# Loreact B03 | Private documents
+
+[Setup and rollout](docs/B03.md) · [Tests](engineering/BUILD_STATUS.md) · [Current API](engineering/contracts/b03.json)
+
+Registered users can upload and resume private files, review traceable values, correct column choices and approve a specific version. The worker inspects supported CSV, XLSX and selectable-text PDF tables. Export storage is private. Paid jobs and result delivery remain disabled. B04 covers expert interviews and rule verification.
+
+Hosted acceptance remains open. Validate Supabase, the private scanner, the proxy, backup recovery and retention controls before using confidential data. Earlier release decisions below are historical.
+
+---
+
 # Loreact B02 | Release update
 
 22 December 2026 · [B02 runbook](docs/B02.md) · [Verification results](engineering/BUILD_STATUS.md) · [Current API](engineering/contracts/b02.json)
@@ -100,9 +110,9 @@ Work in [roadmap](engineering/ROADMAP.md) order. Implement and test adapters loc
 
 ### B03 — receive, inspect and map documents
 
-- [ ] Add private quarantine, approved-source and export storage. Authorize size and quota before upload. Bind a short-lived upload grant to one company and object. Verify digest, length and actual format server-side. Scan in isolation, clean abandoned parts and release reservations. Keep raw documents out of logs and public URLs.
-- [ ] Implement restricted CSV, XLSX and text-PDF parsing with CPU, memory, decompression, page and row limits. Handle encoding, quoted fields, duplicate headers and blank cells. Reject unsafe formulas, encrypted files, unsupported scans and over-limit jobs with actionable reasons. Keep SKU strings, decimal precision, source page, sheet, row, cell and excerpt.
-- [ ] Build progress, cancel, retry, column mapping, unit selection, sample inspection, error correction and explicit approval in the registered app. Save a versioned mapping and link every derived value to its source. Missing data remains unknown.
+- [x] Add private quarantine, approved-source and export storage. Authorize size and quota before upload. Bind a short-lived upload grant to one company and object. Verify digest, length and actual format server-side. Scan in isolation, clean abandoned parts and release reservations. Keep raw documents out of logs and public URLs.
+- [x] Implement restricted CSV, XLSX and text-PDF parsing with CPU, memory, decompression, page and row limits. Handle encoding, quoted fields, duplicate headers and blank cells. Reject unsafe formulas, encrypted files, unsupported scans and over-limit jobs with actionable reasons. Keep SKU strings, decimal precision, source page, sheet, row, cell and excerpt.
+- [x] Build progress, cancel, retry, column mapping, unit selection, sample inspection, error correction and explicit approval in the registered app. Save a versioned mapping and link every derived value to its source. Missing data remains unknown.
 
 **Exit test.** Equivalent supported files produce matching values with source locations. A 201-row file fails the commercial limit. A rejected, abandoned or unauthorized upload cannot start model processing or incur a charge. See [document design](engineering/09_DOCUMENTS.md).
 
