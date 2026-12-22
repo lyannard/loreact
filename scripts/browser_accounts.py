@@ -7,8 +7,30 @@ from playwright.sync_api import expect, sync_playwright
 from smoke import DEMO, INBOX, ORIGIN, wait
 
 
+def check_dialog_width(page):
+    # Report dimensions and control names only. Never log user-supplied content.
+    layout = page.locator("#pop").evaluate("""el => {
+        const {left, right} = el.getBoundingClientRect();
+        const outside = Array.from(el.querySelectorAll("input,select,textarea,label,button,legend,summary,p,h2,h3"))
+            .filter(n => {
+                const r = n.getBoundingClientRect();
+                return r.width > 0 && (r.right > right || r.left < left);
+            })
+            .slice(0, 6)
+            .map(n => [n.tagName, n.className, n.name, n.clientWidth]);
+        return {scroll: el.scrollWidth, width: el.clientWidth, outside};
+    }""")
+    assert layout["scroll"] <= layout["width"] and not layout["outside"], layout
+
+
 def check(browser, width, extra=None):
-    context = browser.new_context(viewport={"width": width, "height": 820})
+    context = browser.new_context(
+        viewport={"width": width, "height": 820},
+        is_mobile=width <= 768,
+        device_scale_factor=2 if width <= 768 else 1,
+        has_touch=width <= 768,
+        accept_downloads=True,
+    )
     page = context.new_page()
     sample = context.new_page()
     errors = []
@@ -43,9 +65,9 @@ def check(browser, width, extra=None):
     assert response.ok and response.json()["profile"]["email"] == email
     assert all("loreact_session" not in c["name"] for c in context.cookies(DEMO))
     expect(sample.locator("#fill")).to_be_visible()
+    page.bring_to_front()
     setup(page, width)
     if extra:
-        page.bring_to_front()
         extra(page)
     else:
         upload(page, width)
@@ -58,7 +80,7 @@ def check(browser, width, extra=None):
 
 def upload(page, width):
     def documents():
-        if width < 760:
+        if width <= 760:
             page.click("#menu")
         page.click("nav [data-id=Documents]")
 
@@ -79,7 +101,7 @@ def upload(page, width):
     page.select_option("#pop select[name=unit]", "mm")
     page.select_option("#pop select[name=currency]", "IDR")
     page.check("#pop [name=confirmed]")
-    assert page.locator("#pop").evaluate("(el) => el.scrollWidth <= el.clientWidth")
+    check_dialog_width(page)
     page.click("#pop button[type=submit]")
     expect(page.locator("#sourceList")).to_contain_text("Version 1")
     page.reload()
@@ -91,7 +113,7 @@ def upload(page, width):
 
 def verify_rule(page, width):
     def go(screen):
-        if width < 760:
+        if width <= 760:
             page.click("#menu")
         page.click(f'nav [data-id="{screen}"]')
 
@@ -140,7 +162,7 @@ def verify_rule(page, width):
             page.fill(f"[name=sample-{i}-pitch]", "1.25" if i == 0 else "0.001")
         page.select_option(f"[name=expected-{i}]", expected)
     page.check("#pop [name=confirm]")
-    assert page.locator("#pop").evaluate("(el) => el.scrollWidth <= el.clientWidth")
+    check_dialog_width(page)
     submit.click()
     action("test")
     page.check("#pop [name=approve]")
@@ -158,7 +180,7 @@ def verify_rule(page, width):
     submit.click()
     expect(page.locator("#pop")).to_contain_text("Maximum Rp0")
     expect(page.locator("#pop")).to_contain_text("2 candidate rows")
-    assert page.locator("#pop").evaluate("(el) => el.scrollWidth <= el.clientWidth")
+    check_dialog_width(page)
     page.check("#pop [name=consent]")
     submit.click()
     expect(page.locator("#budgetDesk")).to_contain_text("Review counts", timeout=25000)
@@ -171,7 +193,7 @@ def verify_rule(page, width):
     page.click("#pop [data-do=r-unresolved]")
     page.fill("#pop [name=evidence]", "No pitch on the supplier sheet.")
     page.check("#pop [name=confirmed]")
-    assert page.locator("#pop").evaluate("(el) => el.scrollWidth <= el.clientWidth")
+    check_dialog_width(page)
     submit.click()
     expect(page.locator("#pop")).not_to_be_visible()
     expect(page.locator("#reviewDesk")).to_contain_text("Closed")
@@ -182,10 +204,64 @@ def verify_rule(page, width):
     go("Jobs")
     page.click("#budgetDesk [data-do=b-open]")
     expect(page.locator("#pop")).to_contain_text("1 unresolved")
-    expect(submit).to_have_text("Acknowledge pilot")
     print("PASS B06 human exception, review alerts and count reconciliation", width)
-    submit.click()
-    expect(page.locator("#budgetDesk")).to_contain_text("Acknowledged")
+    page.click("#pop [data-do=z-open]")
+    expect(submit).to_have_text("Accept free pilot")
+    expect(page.locator("#pop")).to_contain_text("No sample is available")
+    expect(page.locator("#pop [data-do=z-file]")).to_have_count(0)
+    expect(page.locator("#pop #prompt")).to_be_focused()
+    assert page.locator("#pop").evaluate("(el) => el.scrollTop <= 1")
+    page.click("#pop details > summary")
+    for w, h in [
+        (320, 568),
+        (375, 667),
+        (412, 915),
+        (844, 390),
+        (760, 560),
+        (761, 560),
+        (768, 1024),
+        (1024, 768),
+        (1440, 900),
+        (width, 820),
+    ]:
+        page.set_viewport_size({"width": w, "height": h})
+        check_dialog_width(page)
+        assert page.locator("#pop").evaluate(
+            "(el) => el.getBoundingClientRect().bottom <= innerHeight+1"
+        ), ("preview overflow", w)
+        assert page.evaluate(
+            "document.documentElement.scrollWidth <= innerWidth + 1"
+        ), ("page overflow", w)
+    expect(page.locator("#pop [name=confirmed]")).not_to_be_checked()
+    page.check("#pop [name=confirmed]")
+    if width <= 768:
+        submit.tap()
+    else:
+        submit.click()
+    expect(page.locator("#pop")).to_contain_text("Pilot access")
+    expect(page.locator("#resultDesk")).to_contain_text("Free pilot")
+    check_dialog_width(page)
+    for fmt in ("csv", "xlsx", "json"):
+        with page.expect_download(timeout=15000) as event:
+            button = page.locator(f"#pop [data-do=z-file][data-id={fmt}]")
+            if width <= 768:
+                button.tap()
+            else:
+                button.click()
+        file = event.value
+        assert file.failure() is None and file.suggested_filename.endswith("." + fmt)
+        assert file.path().stat().st_size > 50
+    page.click("#pop [data-do=close]")
+    go("Data exports")
+    page.click("#resultDesk [data-do=z-open]")
+    expect(page.locator("#pop")).to_contain_text("Pilot access")
+    page.click("#pop [data-do=close]")
+    print(
+        "PASS B07 protected preview, explicit approval and CSV, XLSX, JSON downloads",
+        width,
+    )
+    go("Jobs")
+    expect(page.locator("#budgetDesk")).to_contain_text("Accepted")
     page.click("#budgetDesk [data-do=b-new]")
     expect(page.locator("#pop")).to_contain_text("Your last reviewed rule")
     assert page.input_value("#pop [name=policy]") and not page.input_value(
@@ -241,7 +317,17 @@ def setup(page, width):
 if __name__ == "__main__":
     wait(ORIGIN + "/health/ready")
     with sync_playwright() as pw:
-        browser = pw.chromium.launch(executable_path=os.getenv("CHROME"))
-        for size in [1280, 390]:
-            check(browser, size)
-        browser.close()
+        matrix = [(pw.chromium, [1280, 390, 320])]
+        if os.getenv("LOREACT_CROSS_BROWSER") == "1":
+            matrix.extend([(pw.webkit, [375, 768]), (pw.firefox, [1024])])
+        for engine, sizes in matrix:
+            print("Checking", engine.name, flush=True)
+            browser = engine.launch(
+                executable_path=os.getenv("CHROME")
+                if engine.name == "chromium"
+                else None
+            )
+            for size in sizes:
+                print("Viewport", size, flush=True)
+                check(browser, size)
+            browser.close()

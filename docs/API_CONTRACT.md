@@ -1,3 +1,11 @@
+# Loreact B07 | Protected results and delivery
+
+[Setup, API, upgrade and test plan](B07.md) · [Route inventory](../engineering/contracts/b07.json)
+
+Run Start-B07.cmd for the local pilot. Database head is 0011_results. Results now require explicit finance approval of the reviewed version. Export access is checked separately. Paid settlement uses isolated tests only. Live funding and accounting remain in B08. Earlier release notes follow.
+
+---
+
 # Loreact B06 | Processing and human review
 
 [Run, test and configure B06](B06.md) · [Route inventory](../engineering/contracts/b06.json)

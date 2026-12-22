@@ -1,4 +1,4 @@
-"""Server-priced offers. Approval only reserves credit. There is no settlement route."""
+"""Server-priced offers. Approval only reserves credit. Result acceptance is a separate operation."""
 
 import json
 from typing import Annotated, Literal
@@ -13,12 +13,14 @@ from . import dispatch
 from .intake import digest
 from .knowledge import Reference, source
 from .models import Membership, Profile
+from .result_store import active_case, fingerprint
 from .review_events import cancel_tasks
 from .rule_engine import ENGINE, Strict, Text
 from .schema_b03 import sources
 from .schema_b04 import records
 from .schema_b05 import accounts, entries, jobs, quotes
 from .schema_b06 import runs
+from .schema_b07 import sales
 from .source_worker import codec
 from .workspace import advance, audit, get_role, now, require
 
@@ -31,7 +33,7 @@ TERMS = {
     "eligibility": "Only verified records you accept can be billed. Excluded, unresolved and duplicate records are not billable.",
     "review": "Review within 24 hours of the initial checks. Silence never authorizes a charge.",
     "release": "Cancel before settlement for a full release. Failure, timeout or zero eligible records also release the hold. Request a fresh quote to retry.",
-    "corrections": "Correct the source or rule and request a new quote. No automatic resubmission. No payment is collected here, so no refund is needed.",
+    "corrections": "Dispute a discrepancy with evidence. Delivery pauses during review. Previously downloaded files cannot be recalled.",
     "tax": "The maximum includes any applicable tax. No additional fees.",
 }
 
@@ -138,7 +140,9 @@ def schedule(settings, controls):
     ):
         return None
     if settings.job_rate_idr and not (
-        settings.payments_enabled and controls["payments"]
+        settings.app_env == "test"
+        and settings.payments_enabled
+        and controls["payments"]
     ):
         return None
     return {
@@ -292,6 +296,7 @@ class Desk:
             requester=requester,
             document=document,
             sourceHash=doc.digest,
+            retentionDays=json.loads(self.org.preferences or "{}").get("retention", 90),
             parser=doc.parser,
             mapping=version,
             mappingHash=meta["mapping"],
@@ -305,6 +310,7 @@ class Desk:
         )
         frozen = {
             "rule": rule["rule"],
+            "sourceKeys": [fingerprint(row["values"]) for row in rows],
             "unit": meta["unit"],
             "rows": [
                 {k: row["values"][i] for k, i in meta["columns"].items()}
@@ -451,31 +457,19 @@ class Desk:
             require(existing, "Job unavailable.", 404)
             if body.action == "cancel":
                 require(self.budget or q.requester == self.uid)
+                require(
+                    not active_case(db, self.key, existing.id),
+                    "Resolve the dispute first.",
+                    409,
+                )
                 close(
                     db, existing, "Cancelled", "Cancelled before acceptance.", self.uid
                 )
             else:
-                require(self.finance)
-                reviewed = json.loads(existing.counts or "{}")
                 require(
-                    not reviewed.get("pending")
-                    and reviewed.get("version") == body.resultVersion,
-                    "Resolve outstanding tasks and review the latest version.",
+                    False,
+                    "Open Results and confirm the exact manifest and amount.",
                     409,
-                )
-                require(
-                    existing.pilot
-                    and existing.state == "Review"
-                    and existing.deadline > now(),
-                    "Only pilot reviews can be acknowledged.",
-                    409,
-                )
-                close(
-                    db,
-                    existing,
-                    "Acknowledged",
-                    "Pilot counts reviewed. No payment.",
-                    self.uid,
                 )
             return q.id
         require(self.budget, "Only the owner or a budget approver may reserve credit.")
@@ -571,7 +565,16 @@ class Desk:
             result["progress"] = dict(progress._mapping) if progress else None
             result.update(
                 job=job.id,
-                state=job.state,
+                state=(
+                    "Accepted"
+                    if job.state == "Acknowledged"
+                    and self.db.scalar(
+                        select(sales.c.job).where(
+                            sales.c.org == self.key, sales.c.job == job.id
+                        )
+                    )
+                    else job.state
+                ),
                 deadline=job.deadline,
                 approver=job.approver,
                 reason=job.reason,

@@ -1,3 +1,3 @@
-# B07 | Protected previews and acceptance
+# B08 | Funding and accounting
 
-Read [B06](../docs/B06.md) and [the roadmap](ROADMAP.md). Preserve review versioning, encrypted evidence and lease fencing. Lock the exact reviewed manifest and reconcile all counts before financial acceptance. Require zero pending reviews. Invalidate stale previews after reopening or editing. Keep fixed sample IDs across equivalent reuploads and limit total exposure. Never put protected results in legacy snapshots. Enforce finance permission, atomic ledger postings, explicit pilot entitlements and authorized exports. Keep payment collection off until B08 and reconciliation approval.
+Read [B07](../docs/B07.md), the [roadmap](ROADMAP.md) and [ledger contract](11_RESULTS_BILLING.md). Preserve one settlement and entitlement per job. Add sandbox checkout, verified gateway events, reconciliation and invoice issuance before considering real money. Never credit browser redirects. Keep approved zero-fee pilots separate and retain independent dispute resolution.

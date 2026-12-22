@@ -237,6 +237,8 @@ def reconcile(state):
         if a.get("closed"):
             result["status"] = a["closed"]
             continue
+        if key in state.get("challenges", {}):
+            result["issues"].append("Confirm " + state["challenges"][key])
         sku = norm(values.get("sku", ""))
         if sku:
             by_sku[sku].append(i)

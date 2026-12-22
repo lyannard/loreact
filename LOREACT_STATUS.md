@@ -1,3 +1,11 @@
+# Loreact B07 | Protected results and delivery
+
+[Setup, API, upgrade and test plan](docs/B07.md) · [Route inventory](engineering/contracts/b07.json)
+
+Run Start-B07.cmd for the local pilot. Database head is 0011_results. Results now require explicit finance approval of the reviewed version. Export access is checked separately. Paid settlement uses isolated tests only. Live funding and accounting remain in B08. Earlier release notes follow.
+
+---
+
 # Loreact B06 | Processing and human review
 
 [Run, test and configure B06](docs/B06.md) · [Route inventory](engineering/contracts/b06.json)
@@ -167,10 +175,10 @@ Work in [roadmap](engineering/ROADMAP.md) order. Implement and test adapters loc
 
 ### B07 — protect results, settle acceptance and deliver files
 
-- [ ] Separate new protected outputs from existing manual snapshots. Grandfather legacy access without retrospective billing. Freeze evidence, counts, rule and mapping versions, eligibility, price and a result digest after review. Require total candidates to equal eligible plus unresolved plus excluded.
-- [ ] Return only counts, necessary exception evidence and a fixed sample. For `n` eligible records show at most `min(2, max(0, n - 1))`. A single eligible record has no full preview. Do not rotate samples on sorting, filtering, retry, correction or equivalent reupload. Apply the same restrictions to search, analytics, caches, logs, downloads and support.
-- [ ] Show the exact manifest version and total. Block stale or disputed acceptance. Recheck finance permission. Atomically post one charge, release the balance of the hold, grant access and record invoice inputs. Issue a separately labeled zero-fee entitlement for an approved free pilot. Provide rejection, evidence-based dispute, independent resolution, versioned correction and post-delivery remedy paths.
-- [ ] Generate safe CSV, XLSX and JSON exports from the accepted version only. Prevent spreadsheet formula execution. Authorize each download, use expiring grants, audit delivery and retry export failures without charging again. Enforce revocation and retention.
+- [x] Separate new protected outputs from existing manual snapshots. Grandfather legacy access without retrospective billing. Freeze evidence, counts, rule and mapping versions, eligibility, price and a result digest after review. Require total candidates to equal eligible plus unresolved plus excluded.
+- [x] Return only counts, necessary exception evidence and a fixed sample. For `n` eligible records show at most `min(2, max(0, n - 1))`. A single eligible record has no full preview. Do not rotate samples on sorting, filtering, retry, correction or equivalent reupload. Apply the same restrictions to search, analytics, caches, logs, downloads and support.
+- [x] Show the exact manifest version and total. Block stale or disputed acceptance. Recheck finance permission. Atomically post one charge, release the balance of the hold, grant access and record invoice inputs. Issue a separately labeled zero-fee entitlement for an approved free pilot. Provide rejection, evidence-based dispute, independent resolution, versioned correction and post-delivery remedy paths.
+- [x] Generate safe CSV, XLSX and JSON exports from the accepted version only. Prevent spreadsheet formula execution. Authorize each download, use expiring grants, audit delivery and retry export failures without charging again. Enforce revocation and retention.
 
 **Exit test.** Inspect every pre-acceptance response as each role. No hidden rows are delivered to the browser. Double submission, a failed export and a later retry must leave one settlement and one valid entitlement. See [results and ledger contract](engineering/11_RESULTS_BILLING.md).
 

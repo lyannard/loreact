@@ -818,6 +818,8 @@ def mount(app, current, current_mutation, rate_limit, reauthenticate, provider):
         return profile
 
     from . import intake, knowledge, budget
+    from . import results
+    results.mount(app,current,current_mutation,identity,rate_limit)
     from . import reviews
     reviews.mount(app,current,current_mutation,identity,rate_limit)
     budget.mount(app,current,current_mutation,identity,rate_limit)

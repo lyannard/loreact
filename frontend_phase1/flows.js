@@ -106,15 +106,16 @@ const Flow8 = (() => {
         return (
             title(
                 'Results',
-                'Accepted records, disputes and archived files.',
+                'Review completed jobs, resolve disputes and download accepted records.',
                 btn('go', 'Data exports', 'Data exports'),
             ) +
+            ResultDesk.slot() +
             section(
-                'Deliveries',
+                'Manual deliveries',
                 list
                     .filter((i) => !i.archived)
                     .map(jobRow)
-                    .join('') || '<p>Accepted jobs appear here.</p>',
+                    .join('') || '<p>No manual deliveries yet.</p>',
             ) +
             section(
                 'Archive',
@@ -240,7 +241,7 @@ const Flow8 = (() => {
             section(
                 'File exchange',
                 row(
-                    'CSV and JSON',
+                    'CSV, XLSX and JSON',
                     'Export accepted records for spreadsheet or ERP import.',
                     btn('go', 'Data exports', 'Data exports'),
                 ) + row('Supplier files', 'CSV, XLSX and selectable PDF tables.', btn('go', 'Jobs', 'Jobs')),
@@ -325,7 +326,8 @@ const Flow8 = (() => {
         Billing: billing,
         'Audit log': audit,
         'Data exports': () =>
-            title('Data exports', 'Search accepted records and download the filtered rows.') +
+            title('Data exports', 'Download accepted jobs or search your manual imports.') +
+            ResultDesk.slot(true) +
             '<div class="dx" id="records"></div>',
     };
     let prior = null;

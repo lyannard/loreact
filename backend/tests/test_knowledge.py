@@ -162,6 +162,7 @@ def test_rule_versions_replay_and_rollback(system):
     active = t.activate(draft)
     old = t.cmd("evaluate", active, reference=ref)
     assert t.read(old)["results"][0]["status"] == "Pass"
+    assert all(row["values"] == {} for row in t.read(old)["results"])
     next_rule = dict(
         RULE,
         requiredFields=RULE["requiredFields"] + ["pitch"],

@@ -12,6 +12,7 @@ from . import review_events as events
 from .budget import close, match
 from .models import Membership
 from .processing import counts, reconcile, seal
+from .result_store import active_case, freeze
 from .rule_engine import Strict, Text, Values
 from .schema_b05 import jobs
 from .schema_b06 import notices, runs, tasks
@@ -231,6 +232,11 @@ class Desk:
             return
         job, t, run, state = self.lookup(cmd.id, True)
         require(
+            not active_case(db, self.key, job.id),
+            "Review paused during a dispute.",
+            409,
+        )
+        require(
             t.version == cmd.version and run.version == cmd.resultVersion,
             "Review changed. Reopen this task.",
             409,
@@ -324,6 +330,14 @@ class Desk:
                 a["physical"] = cmd.physical
             if cmd.distinct:
                 a["distinct"] = row["signature"]
+        challenge = state.get("challenges", {}).get(t.id)
+        if challenge and cmd.action == "resolve":
+            require(
+                challenge in cmd.changes,
+                "Review the disputed field and enter its confirmed value.",
+                422,
+            )
+            state["challenges"].pop(t.id)
         reconcile(state)
         version = run.version + 1
         totals = counts(state, version)
@@ -338,6 +352,7 @@ class Desk:
                 min(now() + 43200, job.deadline),
                 "Further review needed",
             )
+        freeze(db, job, state, totals, self.cipher)
         events.sync(db, self.key, job.id, state, job.deadline, self.org.owner)
         db.execute(
             update(runs)
