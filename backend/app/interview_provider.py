@@ -11,7 +11,7 @@ from types import SimpleNamespace
 from typing import Annotated
 
 import httpx
-from fastapi import Depends, Request, WebSocket, WebSocketDisconnect
+from fastapi import Depends, Request, Response, WebSocket, WebSocketDisconnect
 from pydantic import Field, ValidationError
 from starlette.concurrency import run_in_threadpool
 
@@ -105,6 +105,48 @@ async def propose(settings, d):
     )
 
 
+def validate_audio(data):
+    with wave.open(io.BytesIO(data), "rb") as reader:
+        samples = reader.getnframes()
+        if not (
+            8000 <= reader.getframerate() <= 48000
+            and reader.getnchannels() in (1, 2)
+            and reader.getsampwidth() == 2
+            and 0 < samples <= 45 * reader.getframerate()
+            and len(reader.readframes(samples)) == samples * reader.getnchannels() * 2
+        ):
+            raise ValueError()
+
+
+async def synthesize(settings, question):
+    headers = (
+        {"Authorization": "Bearer " + settings.interview_token}
+        if settings.interview_token
+        else {}
+    )
+    payload = dict(
+        model=settings.synthesis_model,
+        voice=settings.synthesis_voice,
+        input=question,
+        response_format="wav",
+    )
+    async with (
+        asyncio.timeout(15),
+        httpx.AsyncClient(timeout=12, trust_env=False) as client,
+    ):
+        async with client.stream(
+            "POST", settings.synthesis_url, headers=headers, json=payload
+        ) as response:
+            response.raise_for_status()
+            data = bytearray()
+            async for block in response.aiter_bytes(chunk_size=65536):
+                data.extend(block)
+                if len(data) > 4194304:
+                    raise ValueError()
+            validate_audio(data)
+            return bytes(data)
+
+
 async def transcribe(settings, pcm):
     buf = io.BytesIO()
     with wave.open(buf, "wb") as output:
@@ -140,16 +182,43 @@ def mount(app, mutation, scope, rate):
     factory = app.state.db_factory
     settings = app.state.settings
 
-    def access(db, key, auth, item, version, voice=False, write=True):
+    def access(db, key, auth, item, version, voice=False, write=True, synthesis=False):
         store, _, _ = scope(db, auth, key, write)
         b.require_enabled(db, settings, key, "model_calls")
         d = store.find(item, "session", version)
         require(d["author"] == store.uid and d["state"] == "Live" and d["processing"])
         require(
-            settings.speech_url if voice else settings.dialogue_url,
+            settings.synthesis_url
+            if synthesis
+            else settings.speech_url
+            if voice
+            else settings.dialogue_url,
             "Provider not configured.",
         )
         return store, d
+
+    @app.post(ROOT + "/playback")
+    async def playback(
+        key: str, body: Target, request: Request, auth=Depends(mutation)
+    ):
+        rate(request, "interview-playback", auth[1].id, 30)
+        with factory() as db:
+            _, d = access(
+                db, key, auth, body.item, body.version, write=False, synthesis=True
+            )
+        try:
+            audio = await synthesize(settings, d["question"])
+        except ERRORS + (wave.Error, EOFError):
+            raise ApiError(
+                503, "voice_unavailable", "Voice unavailable. Use device playback."
+            ) from None
+        with factory() as db:
+            access(db, key, auth, body.item, body.version, write=False, synthesis=True)
+        return Response(
+            audio,
+            media_type="audio/wav",
+            headers={"Cache-Control": "private, no-store"},
+        )
 
     @app.post(ROOT + "/followup")
     async def followup(

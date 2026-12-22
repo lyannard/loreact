@@ -49,7 +49,7 @@ def snapshot():
         e["method"] + " " + manifest["prefix"] + e["path"]
         for e in manifest["endpoints"]
     }
-    assert len(routes) == 52 and len(actions) == 40 and len(proposed) == 54
+    assert len(routes) == 53 and len(actions) == 40 and len(proposed) == 54
     data = {
         "revision": REVISION,
         "routes": routes,
@@ -69,7 +69,7 @@ def snapshot():
             )
         )
         raise SystemExit("Review the contract changes")
-    print("PASS 52 routes, 40 workspace actions, 54 proposals")
+    print("PASS 53 routes, 40 workspace actions, 54 proposals")
 
 
 if __name__ == "__main__":

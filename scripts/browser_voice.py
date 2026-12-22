@@ -1,5 +1,7 @@
 """Disposable CI-only voice transport test. No live model or physical devices."""
 
+import io
+import wave
 import json
 import os
 import sqlite3
@@ -17,6 +19,21 @@ from smoke import ORIGIN, wait
 class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         body = self.rfile.read(int(self.headers["Content-Length"]))
+        if self.path == "/synthesis":
+            request = json.loads(body)
+            assert (
+                request["voice"] == "test-voice" and request["response_format"] == "wav"
+            )
+            assert "Synthetic call" in request["input"]
+            data = io.BytesIO()
+            with wave.open(data, "wb") as wav:
+                wav.setparams((1, 2, 24000, 0, "NONE", ""))
+                wav.writeframes(bytes(48000))
+            self.send_response(200)
+            self.send_header("Content-Type", "audio/wav")
+            self.end_headers()
+            self.wfile.write(data.getvalue())
+            return
         if self.path == "/speech":
             assert b"RIFF" in body and b"WAVE" in body
             data = {"text": "Check the pitch"}
@@ -57,6 +74,13 @@ def exercise(page, root):
     submit.click()
     expect(page.locator("#answerBox")).to_be_visible()
     assert track.evaluate("t => t.readyState") == "ended"
+    page.click("#speakQuestion")
+    expect(page.locator("#deviceStatus")).to_have_text(
+        "Question playback ready.", timeout=10000
+    )
+    page.click("#interrupt")
+    expect(page.locator("#deviceStatus")).to_have_text("Playback stopped.")
+    print("PASS synthetic WAV playback and interruption")
     page.click("#recordVoice")
     expect(page.locator("#recordVoice")).to_have_text("Finish dictation", timeout=10000)
     page.wait_for_timeout(1500)
@@ -91,6 +115,9 @@ def main():
             DIALOGUE_MODEL="synthetic",
             SPEECH_URL=base + "/speech",
             SPEECH_MODEL="synthetic",
+            SYNTHESIS_MODEL="synthetic",
+            SYNTHESIS_VOICE="test-voice",
+            SYNTHESIS_URL=base + "/synthesis",
             INTERVIEW_TOKEN="",
         )
         stack = subprocess.Popen([sys.executable, "scripts/local.py"], env=env)

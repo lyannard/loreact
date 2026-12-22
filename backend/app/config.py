@@ -30,6 +30,9 @@ class Settings(BaseSettings):
     staff_actions_enabled: bool = True
     dialogue_url: str = ""
     dialogue_model: str = ""
+    synthesis_url: str = ""
+    synthesis_model: str = ""
+    synthesis_voice: str = Field(default="",max_length=100)
     speech_url: str = ""
     speech_model: str = ""
     interview_token: str = Field(default="", repr=False)
@@ -145,7 +148,10 @@ class Settings(BaseSettings):
         Fernet(self.session_encryption_key.encode())
         if len(self.csrf_secret) < 32 or not 60 <= self.session_seconds <= 3600:
             raise ValueError("Invalid CSRF secret or session lifetime")
-        for url, model in ((self.dialogue_url,self.dialogue_model),(self.speech_url,self.speech_model)):
+        if self.synthesis_url and not self.synthesis_voice.strip():
+            raise ValueError("Choose a voice before enabling speech playback")
+        for url, model in ((self.dialogue_url,self.dialogue_model),(self.speech_url,self.speech_model),
+                           (self.synthesis_url,self.synthesis_model)):
             if url:
                 parsed=urlsplit(url)
                 local=not hosted and parsed.hostname in ("localhost","127.0.0.1","::1") and parsed.scheme=="http"

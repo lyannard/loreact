@@ -150,17 +150,19 @@ const ExpertDesk = (() => {
                 (refs.length
                     ? select('ref', 'Approved reference', [['', 'No reference'], ...refs], '', false)
                     : '') +
-                '<details><summary>Check devices</summary><label>Microphone<select id="micChoice"><option value="">Default input</option></select></label><meter id="level" min="0" max="1" value="0"></meter><div class="actions"><button type="button" id="testMic">Test mic</button><button type="button" id="testVoice">Test sound</button><button type="button" id="testCamera">Toggle camera</button></div><p>Local camera preview only. Video stays on this device.</p><video id="camera" autoplay muted playsinline hidden></video><p id="deviceStatus" role="status"></p></details>' +
+                '<details><summary>Check devices</summary><label>Microphone<select id="micChoice"><option value="">Default input</option></select></label><meter id="level" min="0" max="1" value="0"></meter><div class="actions"><button type="button" id="testMic">Test mic</button></div><label>Device voice<select id="speakerChoice"></select></label><label>Speaking pace<select id="pace"><option value="0.88">Slower</option><option value="1" selected>Normal</option><option value="1.12">Faster</option></select></label><div class="actions"><button type="button" id="testVoice">Preview voice</button><button type="button" id="testCamera">Toggle camera</button></div><p>Local camera preview only. Video stays on this device.</p><video id="camera" autoplay muted playsinline hidden></video><p id="deviceStatus" role="status"></p></details>' +
                 check(
                     'consent',
                     'I agree to save my written answers and corrections for rule review. Raw audio is not stored by Loreact.',
                 ) +
-                (info.dialogue || info.voice
+                check('autoplay', 'Read each question aloud automatically.', false) +
+                (info.dialogue || info.voice || info.synthesis
                     ? check(
                           'processing',
                           'Allow the configured providers to process ' +
                               [
                                   info.dialogue ? 'transcript and mapped field names for AI follow-ups' : '',
+                                  info.synthesis ? 'question text for speech playback' : '',
                                   info.voice ? 'dictation audio for transcription' : '',
                               ]
                                   .filter(Boolean)
@@ -180,6 +182,7 @@ const ExpertDesk = (() => {
                 directoryInfo = info;
                 if (!pop.open) return;
                 InterviewCall.enter();
+                InterviewCall.preferences(v.autoplay, info.synthesis && v.processing);
                 await room(item.id);
             },
         );

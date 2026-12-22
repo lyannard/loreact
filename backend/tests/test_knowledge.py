@@ -372,3 +372,48 @@ def test_voice_pause_revokes_stream(system, monkeypatch):
         ws.send_bytes((1).to_bytes(4, "big"))
         with pytest.raises(WebSocketDisconnect):
             ws.receive_json()
+
+
+def test_provider_playback_is_scoped(system, monkeypatch):
+    t = Lab(system)
+    t.enable()
+    t.app.state.settings.synthesis_url = "https://provider.invalid/voice"
+    calls = []
+
+    async def synth(settings, question):
+        calls.append(question)
+        return b"synthetic"
+
+    monkeypatch.setattr(provider, "synthesize", synth)
+
+    def play(d, **extras):
+        t.owner.use()
+        return t.owner.client.post(
+            PREFIX + t.path + "/playback",
+            json=dict(item=d["id"], version=d["version"], **extras),
+            headers={"Origin": ORIGIN, "X-CSRF-Token": t.owner.token},
+        )
+
+    assert play(t.live(False)).status_code == 403
+    current = t.live(True)
+    assert play(current, input="other text").status_code == 422
+    response = play(current)
+    assert (
+        response.status_code == 200 and response.headers["content-type"] == "audio/wav"
+    )
+    assert "no-store" in response.headers["cache-control"]
+    paused = t.cmd("pause", current)
+    assert play(current).status_code == 409 and play(paused).status_code == 403
+    assert calls == [t.read(current)["question"]]
+
+
+def test_pcm_validation():
+    import wave, io
+
+    raw = io.BytesIO()
+    with wave.open(raw, "wb") as output:
+        output.setparams((1, 2, 24000, 0, "NONE", ""))
+        output.writeframes(bytes(4800))
+    provider.validate_audio(raw.getvalue())
+    with pytest.raises(ValueError):
+        provider.validate_audio(raw.getvalue()[:-1])

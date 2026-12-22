@@ -113,7 +113,20 @@ def question(turns):
         return (
             "Give one example that passes and a similar one that must go to a person."
         )
-    return "Which exception remains unclear, or what other example would you add?"
+    if len(turns) == 4:
+        return (
+            "Would you apply that decision to every supplier, or are there exceptions?"
+        )
+    for turn in reversed(turns):
+        if re.search(
+            r"\b(maybe|sometimes|usually|depends|unsure)\b", turn["answer"], re.I
+        ):
+            prompt = (
+                f"You said “{turn['answer'][:100]}”. What decides when that applies?"
+            )
+            if all(t["question"] != prompt for t in turns):
+                return prompt
+    return "What else should a reviewer confirm before using this rule?"
 
 
 def source(db, org, uid, manager, reference, cipher):
@@ -583,6 +596,7 @@ def mount(app, current, mutation, identity, rate):
             )
             return dict(
                 items=records,
+                synthesis=bool(enabled and settings.synthesis_url),
                 dialogue=bool(enabled and settings.dialogue_url),
                 voice=bool(enabled and settings.speech_url),
             )

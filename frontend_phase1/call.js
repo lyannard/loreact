@@ -31,11 +31,13 @@ const InterviewCall = (() => {
     }
     function cleanup() {
         mute();
-        window.speechSynthesis?.cancel();
+        stopSpeech();
         preview?.getTracks().forEach((track) => track.stop());
         preview = null;
     }
     function leave() {
+        automatic = false;
+        clip = null;
         cleanup();
         if (joined) sound.play('leave');
         joined = false;
@@ -46,17 +48,119 @@ const InterviewCall = (() => {
         if (!joined) sound.play('join');
         joined = true;
     }
+    let selected = '',
+        speed = 1,
+        automatic = false,
+        generated = false,
+        player,
+        playback,
+        pending,
+        delay,
+        clip;
+    function stopSpeech() {
+        clearTimeout(delay);
+        pending?.abort();
+        pending = null;
+        window.speechSynthesis?.cancel();
+        if (playback) {
+            const { gain, source } = playback;
+            gain.gain.cancelScheduledValues(player.currentTime);
+            gain.gain.setTargetAtTime(0, player.currentTime, 0.008);
+            source.stop(player.currentTime + 0.035);
+            playback = null;
+        }
+    }
+    function voices() {
+        const rank = (v) =>
+            (/natural|enhanced|premium|neural/i.test(v.name) ? 4 : 0) +
+            (v.default ? 2 : 0) +
+            (v.lang === navigator.language ? 1 : 0);
+        return (window.speechSynthesis?.getVoices() || [])
+            .filter((v) => v.localService && /^en(-|_|$)/i.test(v.lang))
+            .sort((a, b) => rank(b) - rank(a));
+    }
+    function choices() {
+        const el = $('speakerChoice');
+        if (!el) return;
+        const previous = el.value || selected;
+        el.replaceChildren(
+            new Option('Automatic · local English', ''),
+            ...voices().map(
+                (v) => new Option(v.name + ' · ' + v.lang, v.voiceURI, false, previous === v.voiceURI),
+            ),
+        );
+    }
+    window.speechSynthesis?.addEventListener?.('voiceschanged', choices);
+    function preferences(auto, useProvider) {
+        selected = $('speakerChoice').value;
+        speed = Number($('pace').value);
+        automatic = Boolean(auto);
+        generated = Boolean(useProvider);
+        if (generated && window.AudioContext && !player) player = new AudioContext();
+    }
     function speak(text) {
-        const synth = window.speechSynthesis;
-        if (!synth) return status('Speech playback is unavailable.');
-        synth.cancel();
-        const voices = synth.getVoices().filter((v) => v.localService);
-        const voice = voices.find((v) => v.lang.startsWith('en')) || voices[0];
-        if (!voice) return status('No local speech voice is available. Read the question above.');
-        const speech = new SpeechSynthesisUtterance(text);
+        stopSpeech();
+        const list = voices();
+        const voice = list.find((v) => v.voiceURI === selected) || list[0];
+        if (!voice) return status('No local English voice available. You can continue by reading.');
+        const speech = new SpeechSynthesisUtterance(
+            text.replace(/\bSKU\b/g, 'S K U').replace(/\bmm\b/g, 'millimetres'),
+        );
         speech.voice = voice;
         speech.lang = voice.lang;
-        synth.speak(speech);
+        speech.rate = speed;
+        speech.onerror = (e) => {
+            if (!['interrupted', 'canceled'].includes(e.error)) status('Device playback unavailable.');
+        };
+        window.speechSynthesis.speak(speech);
+    }
+    async function read(d, path) {
+        if (recording || socket) return;
+        if (!generated || !player) return speak(d.question);
+        stopSpeech();
+        const controller = (pending = new AbortController());
+        const key = d.id + ':' + d.version;
+        try {
+            if (player.state === 'suspended') await player.resume();
+            if (controller.signal.aborted) return;
+            if (clip?.key !== key) {
+                status('Preparing audio…');
+                const response = await fetch('/api/v1' + path + '/playback', {
+                    method: 'POST',
+                    cache: 'no-store',
+                    signal: controller.signal,
+                    credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf },
+                    body: JSON.stringify({ item: d.id, version: d.version }),
+                });
+                if (!response.ok) throw Error();
+                const buffer = await player.decodeAudioData(await response.arrayBuffer());
+                if (controller.signal.aborted) return;
+                clip = { key, buffer };
+            }
+            const source = player.createBufferSource();
+            source.buffer = clip.buffer;
+            const gain = player.createGain();
+            source.connect(gain).connect(player.destination);
+            const start = player.currentTime + 0.025;
+            const end = start + clip.buffer.duration;
+            const ramp = Math.min(0.012, clip.buffer.duration / 3);
+            gain.gain.setValueAtTime(0, start);
+            gain.gain.linearRampToValueAtTime(1, start + ramp);
+            gain.gain.setValueAtTime(1, end - ramp);
+            gain.gain.linearRampToValueAtTime(0, end);
+            playback = { source, gain };
+            source.onended = () => {
+                if (playback?.source === source) playback = null;
+            };
+            source.start(start);
+            status('Question playback ready.');
+        } catch {
+            if (!controller.signal.aborted) {
+                status('Provider unavailable. Using the device voice.');
+                speak(d.question);
+            }
+        }
     }
     async function acquire(num, chosen) {
         if (!isSecureContext || !navigator.mediaDevices) throw Error();
@@ -75,7 +179,11 @@ const InterviewCall = (() => {
         return audio.createMediaStreamSource(mic);
     }
     function deviceSetup() {
-        $('testVoice').onclick = () => speak('Loreact speaker check.');
+        choices();
+        $('testVoice').onclick = () => {
+            preferences(false, false);
+            speak('Which supplier details would you check before approving this item?');
+        };
         $('testMic').onclick = async () => {
             mute();
             const n = generation;
@@ -154,8 +262,13 @@ const InterviewCall = (() => {
         };
     }
     function controls(d, path, device, refresh) {
-        $('speakQuestion').onclick = () => speak(d.question);
-        $('interrupt').onclick = () => window.speechSynthesis?.cancel();
+        $('speakQuestion').onclick = () => read(d, path);
+        if (automatic) delay = setTimeout(() => read(d, path), d.turns.length ? 280 : 620);
+        $('answerBox').addEventListener('input', stopSpeech);
+        $('interrupt').onclick = () => {
+            stopSpeech();
+            status('Playback stopped.');
+        };
         if (!$('recordVoice')) return;
         const input = $('answerBox');
         const btn = $('recordVoice');
@@ -171,7 +284,7 @@ const InterviewCall = (() => {
                 finish?.();
                 return;
             }
-            window.speechSynthesis?.cancel();
+            stopSpeech();
             const n = ++generation;
             btn.disabled = true;
             cancel.disabled = false;
@@ -255,5 +368,5 @@ const InterviewCall = (() => {
     }
     window.addEventListener('pagehide', leave);
     window.addEventListener('offline', leave);
-    return { enter, leave, deviceSetup, controls };
+    return { preferences, enter, leave, deviceSetup, controls };
 })();
