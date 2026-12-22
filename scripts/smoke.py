@@ -1,4 +1,4 @@
-"""Exercise a running B03 local stack with a fresh synthetic identity."""
+"""Exercise a running B04 local stack with a fresh synthetic identity."""
 
 import hashlib
 import re

@@ -28,6 +28,11 @@ class Settings(BaseSettings):
     model_calls_enabled: bool = False
     external_writes_enabled: bool = False
     staff_actions_enabled: bool = True
+    dialogue_url: str = ""
+    dialogue_model: str = ""
+    speech_url: str = ""
+    speech_model: str = ""
+    interview_token: str = Field(default="", repr=False)
     documents_enabled: bool = False
     document_key: str = Field(default="", repr=False)
     clamd_host: str = ""
@@ -140,6 +145,12 @@ class Settings(BaseSettings):
         Fernet(self.session_encryption_key.encode())
         if len(self.csrf_secret) < 32 or not 60 <= self.session_seconds <= 3600:
             raise ValueError("Invalid CSRF secret or session lifetime")
+        for url, model in ((self.dialogue_url,self.dialogue_model),(self.speech_url,self.speech_model)):
+            if url:
+                parsed=urlsplit(url)
+                local=not hosted and parsed.hostname in ("localhost","127.0.0.1","::1") and parsed.scheme=="http"
+                if (not local and parsed.scheme!="https") or not parsed.hostname or parsed.username or parsed.query or parsed.fragment or not model.strip():
+                    raise ValueError("Set a trusted interview endpoint and a pinned model")
         if self.documents_enabled and hosted:
             if not self.clamd_host or self.document_key == self.session_encryption_key:
                 raise ValueError("Private uploads require ClamAV and a dedicated encryption key")

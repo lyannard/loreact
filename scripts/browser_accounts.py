@@ -46,6 +46,7 @@ def check(browser, width):
     expect(sample.locator("#fill")).to_be_visible()
     setup(page, width)
     upload(page, width)
+    verify_rule(page,width)
     assert not errors, errors
     context.close()
     print("PASS registered onboarding, document mapping and demo isolation", width)
@@ -78,6 +79,66 @@ def upload(page, width):
     documents()
     expect(page.locator('#sourceList')).to_contain_text('Version 1')
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+
+
+def verify_rule(page,width):
+    def go(screen):
+        if width < 760:
+            page.click('#menu')
+        page.click(f'nav [data-id="{screen}"]')
+
+    def action(name):
+        page.locator(f'[data-do="k-{name}"]').first.click(timeout=12000)
+
+    submit = page.locator('#pop [type=submit]')
+    go('Interviews')
+    action('new')
+    page.fill('#pop [name=title]', 'Bolt checks')
+    submit.click()
+    page.check('#pop [name=consent]')
+    submit.click()
+    for i,answer in enumerate(['Check diameter and length', 'Use SKU and name. Match on pitch.',
+                               'Hold missing pitch. Measure in mm.', 'A known pitch passes.']):
+        expect(page.locator('.f-stage')).to_contain_text(f'{i} answers saved')
+        if i==1:
+            expect(page.locator('.f-stage')).to_contain_text('pitch')
+            action('pause')
+            expect(page.locator('#expertDesk')).to_contain_text('Paused')
+            page.reload()
+            expect(page.locator('#view [data-do=tour]')).to_be_visible()
+            go('Interviews')
+            action('join')
+            page.check('#pop [name=consent]')
+            submit.click()
+        page.fill('#answerBox',answer)
+        submit.click()
+    action('finish')
+    page.check('#pop [name=confirm]')
+    submit.click()
+    action('draft')
+    page.select_option('[name=role-pitch]','match')
+    for field in ['sku','name','pitch']:
+        page.select_option(f'[name=cite-{field}]','2')
+    for i,expected in enumerate(['Pass','Review','Pass']):
+        page.fill(f'[name=sample-{i}-sku]',f'000{i}')
+        page.fill(f'[name=sample-{i}-name]','Hex bolt')
+        if i!=1:
+            page.fill(f'[name=sample-{i}-pitch]','1.25' if i==0 else '0.001')
+        page.select_option(f'[name=expected-{i}]',expected)
+    page.check('#pop [name=confirm]')
+    assert page.locator('#pop').evaluate('(el) => el.scrollWidth <= el.clientWidth')
+    submit.click()
+    action('test')
+    page.check('#pop [name=approve]')
+    submit.click()
+    expect(page.locator('#expertDesk')).to_contain_text('Active')
+    action('run')
+    page.select_option('#pop [name=ref]',index=1)
+    submit.click()
+    expect(page.locator('#pop')).to_contain_text('Missing pitch')
+    expect(page.locator('#pop')).to_contain_text('Replay matched')
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    print('PASS expert interview, pause, rule tests, approval and pinned evaluation', width)
 
 
 def setup(page, width):

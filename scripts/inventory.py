@@ -35,7 +35,7 @@ def snapshot():
         f"{method} {route.path}"
         for route in app.routes
         if route.path.startswith(("/api/", "/health/"))
-        for method in route.methods
+        for method in getattr(route,"methods",["WS"])
     )
     assert len(routes) == len(set(routes))
     actions = {}
@@ -49,7 +49,7 @@ def snapshot():
         e["method"] + " " + manifest["prefix"] + e["path"]
         for e in manifest["endpoints"]
     }
-    assert len(routes) == 46 and len(actions) == 40 and len(proposed) == 54
+    assert len(routes) == 52 and len(actions) == 40 and len(proposed) == 54
     data = {
         "revision": REVISION,
         "routes": routes,
@@ -57,7 +57,7 @@ def snapshot():
         "proposed_without_exact_match": sorted(proposed.difference(routes)),
         "current_without_exact_match": sorted(set(routes).difference(proposed)),
     }
-    current = contracts / "b03.json"
+    current = contracts / "b04.json"
     output = json.dumps(data, indent=2, sort_keys=True) + "\n"
     if sys.argv[1:] == ["--write"]:
         current.write_text(output)
@@ -69,7 +69,7 @@ def snapshot():
             )
         )
         raise SystemExit("Review the contract changes")
-    print("PASS 46 routes, 40 workspace actions, 54 proposals")
+    print("PASS 52 routes, 40 workspace actions, 54 proposals")
 
 
 if __name__ == "__main__":

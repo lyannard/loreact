@@ -222,6 +222,7 @@ function render(next) {
     };
     $('view').innerHTML = routesView[page]();
     Flow8.mount();
+    if ($('expertDesk')) ExpertDesk.list();
     if (page === 'Documents') Sources.list();
     if (page === 'Analytics') {
         LoreactInsights.mount($('reports'), {
@@ -481,13 +482,13 @@ function interviews() {
             'Interviews',
             'Document how an expert checks supplier records.',
             '<div class="actions">' +
-                btn('schedule', 'Schedule') +
-                primary('interview', 'New interview') +
+                btn('interview', 'Written notes') + primary('k-new', 'New interview') +
                 '</div>',
         ) +
-        Flow8.meetings() +
+        section('Expert sessions',ExpertDesk.slot()) +
+        (items('meeting').length?Flow8.meetings():'') +
         section(
-            'Completed',
+            'Written notes',
             items('interview')
                 .map((i) =>
                     row(
@@ -496,7 +497,7 @@ function interviews() {
                         btn('read', 'Read answers', i.id) + btn('transcript', 'Download transcript', i.id),
                     ),
                 )
-                .join('') || '<p>Start a written interview to capture the first review process.</p>',
+                .join('') || '<p>No manual notes saved.</p>',
         )
     );
 }
@@ -506,10 +507,11 @@ function rules() {
         title(
             'Rules',
             'SKU and component name are always required.',
-            expert() ? primary('rule', 'Propose rule') : '',
+            expert() ? (items('interview').length?btn('rule','Manual rule') : btn('go','Interviews','Interviews')) : '',
         ) +
+        section('Executable rules',ExpertDesk.slot()) +
         section(
-            '',
+            'Manual checks',
             items('rule')
                 .map((r) =>
                     row(
@@ -544,7 +546,7 @@ function rules() {
                                 : ''),
                     ),
                 )
-                .join('') || '<p>No rules available yet.</p>',
+                .join('') || '<p>No manual checks saved.</p>',
         )
     );
 }
@@ -556,8 +558,9 @@ function jobs() {
             manager() ? 'Review supplier records before accepting them.' : 'Your supplier imports',
             primary('upload', 'Manual import'),
         ) +
+        section('Document evaluations',ExpertDesk.slot()) +
         section(
-            '',
+            'Manual imports',
             items('job')
                 .filter((j) => !j.archived)
                 .map((j) =>
@@ -793,6 +796,7 @@ function download(item) {
 }
 
 async function act(action, id) {
+    if (action.startsWith('k-')) return ExpertDesk.perform(action,id);
     if (action.startsWith('source-')) return Sources.act(action, id);
     const item = org && byId(id);
     switch (action) {
@@ -1230,6 +1234,6 @@ pop.addEventListener('cancel', (e) => {
     if (busy) e.preventDefault();
 });
 pop.addEventListener('close', () => {
-    if (!pop.open) pop.replaceChildren();
+    if (!pop.open) { InterviewCall.leave(); pop.replaceChildren(); if ($('expertDesk')) ExpertDesk.list(); }
 });
 run(() => load());

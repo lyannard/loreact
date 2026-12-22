@@ -815,7 +815,8 @@ def mount(app, current, current_mutation, rate_limit, reauthenticate, provider):
         bounds.bind(db, actor.id)
         return profile
 
-    from . import intake
+    from . import intake, knowledge
+    knowledge.mount(app,current,current_mutation,identity,rate_limit)
     intake.mount(app, current, current_mutation, identity, rate_limit)
     operations.mount(app, current, current_mutation, identity, rate_limit, reauthenticate, provider)
 
