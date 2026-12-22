@@ -13,6 +13,7 @@ window.mountAccessMode = function mountAccessMode(initialMode, onChange) {
     let mode;
     function select(next, updateAddress) {
         if (mode === next || form.dataset.busy === 'true') return;
+        if (mode) form.reset();
         mode = next;
         const signup = mode === 'signup';
         if (updateAddress) history.replaceState(null, '', mode + '.html');

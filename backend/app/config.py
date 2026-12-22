@@ -29,6 +29,14 @@ class Settings(BaseSettings):
     external_writes_enabled: bool = False
     staff_actions_enabled: bool = True
     registration_enabled: bool = False
+    google_enabled: bool = False
+    email_change_enabled: bool = False
+    invitation_mail_enabled: bool = False
+    smtp_host: str = ""
+    smtp_port: int = Field(default=587, ge=1, le=65535)
+    smtp_sender: str = ""
+    smtp_user: str = Field(default="", repr=False)
+    smtp_password: str = Field(default="", repr=False)
     policy_version: str = ""
     terms_file: Path | None = None
     privacy_file: Path | None = None
@@ -128,6 +136,12 @@ class Settings(BaseSettings):
         Fernet(self.session_encryption_key.encode())
         if len(self.csrf_secret) < 32 or not 60 <= self.session_seconds <= 3600:
             raise ValueError("Invalid CSRF secret or session lifetime")
+        if self.invitation_mail_enabled and (
+            not all((self.smtp_host, self.smtp_user, self.smtp_password))
+            or "@" not in self.smtp_sender
+            or any(c.isspace() for c in self.smtp_sender)
+        ):
+            raise ValueError("Invitation delivery requires a verified sender and SMTP credentials")
         if self.registration_enabled:
             if (
                 not self.policy_version.strip()

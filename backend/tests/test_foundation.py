@@ -86,7 +86,7 @@ def test_local_mail_boundary(tmp_path):
 
 def test_private_routes_and_origins(system):
     client, _, _ = system
-    assert client.get("/health/ready").json()["revision"] == "0005_boundaries"
+    assert client.get("/health/ready").json()["revision"] == "0006_identity_flows"
     for path in (
         "/backend/.env",
         "/settings.json",

@@ -140,7 +140,7 @@ def mount(app, current, mutation, identity, rate_limit, reauthenticate, provider
         rate_limit(request, "unlock", auth[1].id, 4)
         with factory() as db:
             actor, _ = staff(db, auth, False)
-            token = reauthenticate(actor, body.password.get_secret_value())
+            token = reauthenticate(actor, body.password.get_secret_value(), auth[0].digest)
             provider.logout(token)
         with factory.begin() as db:
             actor, session = staff(db, auth, False)

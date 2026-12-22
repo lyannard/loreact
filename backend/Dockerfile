@@ -14,6 +14,7 @@ COPY styles.css app.js liquid.js faq.js auth-mode.js auth.css rays.js dashboard.
 FROM base AS development
 COPY --from=node /usr/local/bin/node /usr/local/bin/node
 COPY . .
+RUN test -s docs/workspace-example.json && test -s engineering/contracts/onboarding-client.mjs
 RUN pip install --no-cache-dir -r backend/requirements-test.txt && mkdir -p dist .local && chown loreact dist .local
 USER loreact
 CMD ["python","scripts/local.py"]

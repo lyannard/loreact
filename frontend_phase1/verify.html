@@ -18,10 +18,10 @@
         <a class="brand" href="/" aria-label="Loreact home"><img src="/assets/symbol.png" alt="" width="42" height="42"></a>
         <h1>Verify your email</h1>
         <p id="status" class="status" role="status" aria-live="polite"></p>
-        <p class="hint">Enter the code sent to your email address.</p><form id="verifyForm"><label class="field" for="email">Email</label>
+        <p class="hint">Enter the code sent to your email address.</p><form method="post" id="verifyForm"><label class="field" for="email">Email</label>
 <input class="input" id="email" name="email" type="email" autocomplete="email" maxlength="320" required>
 <label class="field" for="code">Email verification code</label>
-<input class="input" id="code" name="code" type="text" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6,10}" maxlength="10" required>
+<input class="input" id="code" name="code" type="text" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required>
 <button class="primary" type="submit">Verify email</button></form>
 <button class="secondary" id="resend" type="button">Resend code</button><p><a href="/login.html">Return to login</a></p>
     </main>

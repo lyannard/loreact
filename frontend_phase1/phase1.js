@@ -102,12 +102,55 @@ function afterLogin(result) {
         if (e.persisted) location.replace('/workspace.html');
     });
 }
+function rememberPolicy(value) {
+    try {
+        sessionStorage.setItem('signup-policy', value);
+    } catch {}
+}
+function pendingPolicy() {
+    try {
+        return sessionStorage.getItem('signup-policy');
+    } catch {
+        return '';
+    }
+}
+function cooldown(button, label) {
+    const end = Date.now() + 60000;
+    function update() {
+        const left = Math.ceil((end - Date.now()) / 1000);
+        button.disabled = left > 0;
+        button.textContent = left > 0 ? label + ' (' + left + 's)' : label;
+        if (left > 0) setTimeout(update, 1000);
+    }
+    update();
+}
 async function init() {
     if (page === 'dashboard') {
         const data = await api('/account');
         csrfToken = data.csrfToken;
         policyVersion = data.policyVersion;
         const profile = data.profile;
+        if (data.googleEnabled)
+            window.enableGoogleConfirmation(
+                () => api('/account/reauth', 'POST', {}),
+                (text) => message(text, true),
+            );
+        $('emailPanel').hidden = !data.emailChangeEnabled || !!profile.deletionRequestedAt;
+        bind('changeAddress', async (values) => {
+            await api('/account/email-change', 'POST', values);
+            $('emailPassword').value = '';
+            $('changeRecipient').value = profile.email;
+            $('confirmAddress').hidden = false;
+            $('changeCode').focus();
+        });
+        bind('confirmAddress', async (values) => {
+            const result = await api('/account/email-confirm', 'POST', values);
+            if (result.requiresLogin) return location.replace('/login.html');
+            $('changeCode').value = '';
+            $('changeRecipient').value = values.email === profile.email ? $('newEmail').value : profile.email;
+            $('changeCode').focus();
+            message('Enter the code sent to the other address.');
+        });
         $('profileEmail').textContent = profile.email;
         $('name').value = profile.name;
         $('jobTitle').value = profile.jobTitle;
@@ -118,6 +161,7 @@ async function init() {
         $('openWorkspace').hidden = profile.policyRequired || !!profile.deletionRequestedAt;
         if (profile.deletionRequestedAt) {
             $('deletionForm').hidden = true;
+            $('cancelDeletion').hidden = false;
             $('deletionStatus').textContent = 'Your deletion request is pending.';
         }
         bind('profileForm', async (values, form) => {
@@ -138,6 +182,10 @@ async function init() {
             form.reset();
             location.replace('/login.html');
         });
+        bind('cancelDeletion', async (values) => {
+            await api('/account/delete/cancel', 'POST', values);
+            location.reload();
+        });
         bind('deletionForm', async (values, form) => {
             const result = await api('/account/delete', 'POST', {
                 currentPassword: values.deletePassword,
@@ -147,6 +195,8 @@ async function init() {
             $('openWorkspace').hidden = true;
             form.hidden = true;
             $('deletionStatus').textContent = result.message;
+            $('cancelDeletion').hidden = false;
+            $('emailPanel').hidden = true;
         });
         $('logout').addEventListener('click', async () => {
             try {
@@ -158,6 +208,9 @@ async function init() {
         });
         return;
     }
+    const query = new URLSearchParams(location.search);
+    if (query.has('state') || query.has('code') || query.has('error') || location.hash)
+        history.replaceState(null, '', location.pathname);
     const data = await api('/auth/csrf');
     if (data.localInbox && location.origin === 'http://localhost:8000') {
         const note = document.createElement('p');
@@ -178,6 +231,24 @@ async function init() {
         const form = $('access');
         const submit = form.querySelector('[type=submit]');
         let signup = false;
+        const google = document.createElement('button');
+        if (data.googleEnabled) {
+            google.type = 'button';
+            google.className = 'secondary';
+            google.textContent = 'Continue with Google';
+            form.after(google);
+            google.onclick = async () => {
+                if (signup && !$('agree').reportValidity()) return;
+                google.disabled = true;
+                try {
+                    const result = await api('/auth/google', 'POST', {});
+                    location.assign(result.url);
+                } catch (error) {
+                    message(error.message, true);
+                    google.disabled = false;
+                }
+            };
+        }
         $('reveal').onclick = () => {
             const hidden = $('password').type === 'password';
             $('password').type = hidden ? 'text' : 'password';
@@ -197,6 +268,7 @@ async function init() {
             $('agree').checked = false;
             $('verifyLink').hidden = signup;
             submit.disabled = signup && !data.registrationEnabled;
+            google.disabled = submit.disabled;
             message(submit.disabled ? 'Registration is not open yet.' : '', submit.disabled);
         });
         bind('access', async (values) => {
@@ -208,23 +280,91 @@ async function init() {
             if (signup) Object.assign(payload, { policyVersion, consent: true });
             const result = await api(signup ? '/auth/signup' : '/auth/login', 'POST', payload);
             form.reset();
-            if (signup) location.replace('/verify.html');
-            else afterLogin(result);
+            if (signup) {
+                rememberPolicy(policyVersion);
+                location.replace('/verify.html');
+            } else afterLogin(result);
         });
+        if (query.has('error')) message('Google sign-in was canceled. Try again.', true);
+        if (query.has('code') && data.googleEnabled) {
+            const state = query.get('state');
+            const result = await api('/auth/callback', 'POST', { code: query.get('code'), state });
+            if (result.ticket) {
+                const channel = new BroadcastChannel('loreact-' + state);
+                channel.postMessage({ ticket: result.ticket });
+                channel.close();
+                message('Confirmed. Return to the original window.');
+                window.close();
+            } else if (result.requiresFactor) {
+                form.hidden = google.hidden = true;
+                status.insertAdjacentHTML(
+                    'afterend',
+                    '<form id="mfa"><label class="field" for="factor">Authenticator code or recovery key</label>' +
+                        '<input class="input" id="factor" name="factorCode" autocomplete="one-time-code" required>' +
+                        '<button class="primary" type="submit">Verify</button></form>',
+                );
+                $('factor').focus();
+                bind('mfa', async (values) => {
+                    try {
+                        afterLogin(await api('/auth/google/factor', 'POST', values));
+                    } catch (error) {
+                        $('mfa').remove();
+                        form.hidden = google.hidden = false;
+                        throw Error('Verification failed. Start Google sign-in again.');
+                    }
+                });
+            } else afterLogin(result);
+        }
         return;
+    }
+    if (page === 'verify' && data.recipient) {
+        const label = document.querySelector('label[for=email]');
+        label.hidden = $('email').hidden = $('email').disabled = true;
+        const change = document.createElement('button');
+        change.className = 'secondary';
+        change.type = 'button';
+        change.textContent = 'Change email';
+        const address = document.createElement('p');
+        address.textContent = data.recipient;
+        label.before(address, change);
+        change.onclick = () => {
+            address.remove();
+            change.remove();
+            label.hidden = $('email').hidden = $('email').disabled = false;
+            rememberPolicy('');
+            $('email').focus();
+        };
+        $('code').focus();
+        cooldown($('resend'), 'Resend code');
     }
     bind('verifyForm', async (values, form) => {
         const result = await api('/auth/verify', 'POST', values);
         form.reset();
+        if (!values.email && pendingPolicy() === policyVersion && policyVersion) {
+            csrfToken = result.csrfToken;
+            rememberPolicy('');
+            try {
+                await api('/account/consent', 'POST', { policyVersion, consent: true });
+            } catch {
+                // The workspace checks the recorded policy before opening.
+            }
+        }
         afterLogin(result);
     });
     if ($('resend')) {
         $('resend').addEventListener('click', async () => {
             if (!$('email').reportValidity()) return;
+            $('resend').disabled = true;
             try {
-                await api('/auth/resend-verification', 'POST', { email: $('email').value });
+                await api(
+                    '/auth/resend-verification',
+                    'POST',
+                    $('email').disabled ? {} : { email: $('email').value },
+                );
+                cooldown($('resend'), 'Resend code');
                 message('If eligible, a new code has been sent.');
             } catch (error) {
+                $('resend').disabled = false;
                 message(error.message, true);
             }
         });
@@ -233,6 +373,8 @@ async function init() {
         await api('/auth/recover', 'POST', values);
         $('resetEmail').value = values.email;
         $('resetForm').hidden = false;
+        $('code').focus();
+        setTimeout(() => cooldown($('recoverForm').querySelector('button'), 'Resend recovery code'));
         message('If the account exists, a recovery code has been sent.');
     });
     bind('resetForm', async (values, form) => {

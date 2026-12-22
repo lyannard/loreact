@@ -1,6 +1,7 @@
 import hashlib
 import hmac
 import logging
+import json
 import secrets
 import time
 import uuid
@@ -22,18 +23,18 @@ from .config import Settings
 from .boundaries import bind
 from .db import make_database
 from .errors import ApiError
-from . import workspace, factors
+from . import workspace, factors, google
 from .models import Organization, Profile, RateWindow, Session
 from .provider import SupabaseAuth
 from .schemas import (
-    Consent, Credentials, DeletionRequest, EmailInput, PasswordUpdate,
+    Consent, Credentials, DeletionRequest, CancelDeletion, EmailInput, PendingAddress, EmailChange, ConfirmEmail, PasswordUpdate,
     ProfileUpdate, Recovery, Signup, Verification,
 )
 
 LOG = logging.getLogger('loreact')
 ROOT = Path(__file__).resolve().parents[2]
 PREFIX = '/api/v1'
-REVISION = '0005_boundaries'
+REVISION = '0006_identity_flows'
 
 
 def digest(value: str) -> str:
@@ -70,6 +71,15 @@ def create_app(settings: Settings | None = None, provider_transport=None) -> Fas
     session_cookie = '__Host-loreact_session' if settings.secure else 'loreact_session_dev'
     pre_cookie = '__Host-loreact_pre' if settings.secure else 'loreact_pre_dev'
 
+    change_cookie = '__Host-loreact_change' if settings.secure else 'loreact_change_dev'
+    pending_cookie = '__Host-loreact_address' if settings.secure else 'loreact_address_dev'
+
+    def pending(request):
+        try:
+            return cipher.decrypt(request.cookies.get(pending_cookie, '').encode(), ttl=900).decode()
+        except InvalidToken:
+            return ''
+
     def check_database():
         with engine.connect() as conn:
             if settings.app_env == 'production':
@@ -88,7 +98,7 @@ def create_app(settings: Settings | None = None, provider_transport=None) -> Fas
             provider.client.close()
             engine.dispose()
 
-    app = FastAPI(title='Loreact', version="0.11.0", lifespan=lifespan,
+    app = FastAPI(title='Loreact', version="0.12.0", lifespan=lifespan,
                   docs_url=None, redoc_url=None, openapi_url=None)
     hosts = [urlsplit(settings.public_base_url).hostname]
     if settings.api_origin:
@@ -178,7 +188,7 @@ def create_app(settings: Settings | None = None, provider_transport=None) -> Fas
     def csrf_pre(request: Request):
         token = request.cookies.get(pre_cookie, '')
         supplied = request.headers.get('X-CSRF-Token', '')
-        if not token or len(token) != 43 or not hmac.compare_digest(token, supplied):
+        if not token or len(token) != 43 or not token.isascii() or not supplied.isascii() or not hmac.compare_digest(token, supplied):
             raise ApiError(403, 'csrf', 'Refresh the page and try again.')
 
     def verified_identity(token: str):
@@ -214,9 +224,10 @@ def create_app(settings: Settings | None = None, provider_transport=None) -> Fas
             profile = db.get(Profile, uid)
             if not profile or profile.deletion_started_at is not None:
                 raise ApiError(401, 'session_expired', 'Please sign in again.')
-            if profile.email != email:
-                profile.email = email
+            if profile.email.lower() != email.lower():
+                db.execute(delete(Session).where(Session.user_id == uid))
                 db.commit()
+                raise ApiError(401, 'session_expired', 'Your email changed. Please sign in again.')
             return session, profile, access
 
     def current(request: Request):
@@ -228,7 +239,7 @@ def create_app(settings: Settings | None = None, provider_transport=None) -> Fas
     def start_session(request: Request, response: Response, data: dict, factor_code=None):
         access = data.get('access_token')
         expiry = data.get('expires_in')
-        if not isinstance(access, str) or not access or not isinstance(expiry, int) or expiry <= 0:
+        if not isinstance(access, str) or not access or type(expiry) is not int or expiry <= 0:
             raise ApiError(401, 'session_required', 'Email verification or sign in is required.')
         uid, email = verified_identity(access)
         raw = secrets.token_urlsafe(32)
@@ -236,10 +247,15 @@ def create_app(settings: Settings | None = None, provider_transport=None) -> Fas
         lifetime = min(expiry, settings.session_seconds)
         with db_factory.begin() as db:
             insert = pg_insert if engine.dialect.name == 'postgresql' else sqlite_insert
+            if not settings.registration_enabled and not db.get(Profile, uid):
+                raise ApiError(403, 'registration_closed', 'Registration is not open yet.')
+            existing = db.get(Profile, uid, with_for_update=True)
+            if existing and existing.email.lower() != email.lower():
+                db.execute(delete(Session).where(Session.user_id == uid))
             stmt = insert(Profile).values(id=uid, email=email, name='', job_title='', theme='light', notifications=False,
                                           created_at=now(), policy_version='')
             db.execute(stmt.on_conflict_do_update(index_elements=['id'], set_={'email': email}))
-            profile = db.get(Profile, uid)
+            profile = db.get(Profile, uid, populate_existing=True)
             replacement = factors.consume(db, profile, cipher, factor_code, rotate=True)
             if profile.deletion_started_at is not None:
                 raise ApiError(403, 'account_deleting', 'Account deletion is in progress.')
@@ -250,14 +266,22 @@ def create_app(settings: Settings | None = None, provider_transport=None) -> Fas
                            csrf_digest=digest(csrf), expires_at=now() + lifetime))
         cookie(response, session_cookie, raw, lifetime)
         clear_cookie(response, pre_cookie)
+        clear_cookie(response, pending_cookie)
         result = {'ok': True, 'csrfToken': csrf, 'requiresVerification': False}
         if replacement:
             result['replacementRecovery'] = replacement
         return result
 
-    def reauthenticate(profile: Profile, password: str):
-        data = provider.login(profile.email, password)
-        token = data.get('access_token')
+    consume_ticket = google.mount(
+        app, provider, cipher, csrf_pre, current, current_mutation, rate_limit,
+        start_session, verified_identity, cookie, clear_cookie,
+    )
+
+    def reauthenticate(profile: Profile, password: str, session: str):
+        if password.startswith('google:') and len(password) == 50 and settings.google_enabled:
+            token = consume_ticket(password[7:], profile.id, session)
+        else:
+            token = provider.login(profile.email, password).get('access_token')
         if not isinstance(token, str) or verified_identity(token)[0] != profile.id:
             raise ApiError(401, 'reauthentication', 'Could not verify your identity.')
         return token
@@ -276,7 +300,7 @@ def create_app(settings: Settings | None = None, provider_transport=None) -> Fas
             check_database()
         except (SQLAlchemyError, RuntimeError):
             return JSONResponse({'status': 'unavailable'}, 503)
-        return {'status': 'ok', 'database': 'ready', 'phase': "B01", "revision": REVISION}
+        return {'status': 'ok', 'database': 'ready', 'phase': "B02", "tier": settings.deployment_tier, "revision": REVISION}
 
     @app.get(PREFIX + '/auth/csrf')
     def preauth(request: Request, response: Response):
@@ -286,20 +310,26 @@ def create_app(settings: Settings | None = None, provider_transport=None) -> Fas
         result = {
             'csrfToken': token,
             'registrationEnabled': settings.registration_enabled,
+            'googleEnabled': settings.google_enabled,
             'policyVersion': settings.policy_version,
         }
+        address = pending(request)
+        if address:
+            mailbox, domain = address.rsplit('@', 1)
+            result['recipient'] = mailbox[:1] + '•••@' + domain
         if settings.app_env == 'development' and provider_transport is not None:
             result['localInbox'] = True
         return result
 
     @app.post(PREFIX + '/auth/signup')
-    def signup(body: Signup, request: Request, _=Depends(csrf_pre)):
+    def signup(body: Signup, request: Request, response: Response, _=Depends(csrf_pre)):
         rate_limit(request, 'signup', str(body.email), 3)
         if not settings.registration_enabled:
             raise ApiError(403, 'registration_closed', 'Registration is not open yet.')
         if body.policyVersion != settings.policy_version:
             raise ApiError(409, 'policy_changed', 'Review the current policies and try again.')
         try:
+            cookie(response, pending_cookie, cipher.encrypt(str(body.email).encode()).decode(), 900)
             data = provider.signup(str(body.email), body.password.get_secret_value())
         except ApiError as exc:
             if exc.code != 'identity_rejected':
@@ -318,8 +348,11 @@ def create_app(settings: Settings | None = None, provider_transport=None) -> Fas
 
     @app.post(PREFIX + '/auth/verify')
     def verify(body: Verification, request: Request, response: Response, _=Depends(csrf_pre)):
-        rate_limit(request, 'verify', str(body.email), 5)
-        return start_session(request, response, provider.verify(str(body.email), body.code, 'email'), body.factorCode)
+        address = body.email or pending(request)
+        if not address:
+            raise ApiError(400, 'address_required', 'Enter your email address again.')
+        rate_limit(request, 'verify', str(address), 5)
+        return start_session(request, response, provider.verify(str(address), body.code, 'signup'), body.factorCode)
 
     @app.post(PREFIX + '/auth/recover')
     def recover(body: EmailInput, request: Request, _=Depends(csrf_pre)):
@@ -332,10 +365,13 @@ def create_app(settings: Settings | None = None, provider_transport=None) -> Fas
         return {'ok': True}
 
     @app.post(PREFIX + '/auth/resend-verification')
-    def resend(body: EmailInput, request: Request, _=Depends(csrf_pre)):
-        rate_limit(request, 'resend', str(body.email), 3)
+    def resend(body: PendingAddress, request: Request, _=Depends(csrf_pre)):
+        address = body.email or pending(request)
+        if not address:
+            raise ApiError(400, 'address_required', 'Enter your email address again.')
+        rate_limit(request, 'resend', str(address), 3)
         try:
-            provider.resend(str(body.email))
+            provider.resend(str(address))
         except ApiError as exc:
             if exc.code != 'identity_rejected':
                 raise
@@ -363,7 +399,9 @@ def create_app(settings: Settings | None = None, provider_transport=None) -> Fas
         session, profile, _access = auth
         # Deterministic session-bound CSRF allows multiple tabs; no token stored in browser storage.
         csrf = hmac.new(settings.csrf_secret.encode(), session.digest.encode(), hashlib.sha256).hexdigest()
-        return {'profile': profile_view(profile, settings), 'csrfToken': csrf, 'policyVersion': settings.policy_version}
+        return {'profile': profile_view(profile, settings), 'csrfToken': csrf,
+                'policyVersion': settings.policy_version, 'googleEnabled': settings.google_enabled,
+                'emailChangeEnabled': settings.email_change_enabled}
 
     @app.patch(PREFIX + '/account/profile')
     def update_profile(body: ProfileUpdate, auth=Depends(current_mutation)):
@@ -385,11 +423,62 @@ def create_app(settings: Settings | None = None, provider_transport=None) -> Fas
             p.policy_version, p.policy_accepted_at = settings.policy_version, now()
         return {'ok': True}
 
+    @app.post(PREFIX + '/account/email-change')
+    def email_change(body: EmailChange, request: Request, response: Response, auth=Depends(current_mutation)):
+        session, profile, _ = auth
+        if not settings.email_change_enabled or profile.deletion_requested_at:
+            raise ApiError(403, 'disabled', 'Email changes are unavailable.')
+        if str(body.email).lower() == profile.email.lower():
+            raise ApiError(400, 'same_email', 'Enter a different address.')
+        rate_limit(request, 'change-email', profile.id, 3)
+        token = reauthenticate(profile, body.currentPassword.get_secret_value(), session.digest)
+        try:
+            result = provider.change_email(token, str(body.email))
+            if result.get('email', '').lower() != profile.email.lower():
+                invalidate_all(profile.id)
+                raise ApiError(503, 'provider_configuration', 'Email confirmation must be enabled.')
+        finally:
+            provider.logout(token)
+        state = json.dumps([session.digest, str(body.email).lower()]).encode()
+        cookie(response, change_cookie, cipher.encrypt(state).decode(), 900)
+        return {'pending': True}
+
+    @app.post(PREFIX + '/account/email-confirm')
+    def email_confirm(body: ConfirmEmail, request: Request, response: Response, auth=Depends(current_mutation)):
+        _, profile, access = auth
+        if not settings.email_change_enabled or profile.deletion_requested_at:
+            raise ApiError(403, 'disabled', 'Email changes are unavailable.')
+        rate_limit(request, 'confirm-email', profile.id, 6)
+        try:
+            state = cipher.decrypt(request.cookies.get(change_cookie, '').encode(), ttl=900)
+            session_key, recipient = json.loads(state)
+        except InvalidToken:
+            raise ApiError(403, 'expired', 'Start the email change again.')
+        if session_key != auth[0].digest or str(body.email).lower() not in (profile.email.lower(), recipient):
+            raise ApiError(403, 'email_mismatch', 'Use one of the two addresses in this request.')
+        result = provider.verify(str(body.email), body.code, 'email_change')
+        token = result.get('access_token')
+        try:
+            uid, email = verified_identity(token or access)
+            if uid != profile.id:
+                raise ApiError(403, 'identity_mismatch', 'Sign in again.')
+            if email.lower() == profile.email.lower():
+                return {'pending': True}
+            with db_factory.begin() as db:
+                db.get(Profile, uid, with_for_update=True).email = email
+                db.execute(delete(Session).where(Session.user_id == uid))
+            clear_cookie(response, session_cookie)
+            clear_cookie(response, change_cookie)
+            return {'requiresLogin': True}
+        finally:
+            if token:
+                provider.logout(token)
+
     @app.post(PREFIX + '/account/password')
     def password(body: PasswordUpdate, request: Request, response: Response, auth=Depends(current_mutation)):
         _, profile, _access = auth
         rate_limit(request, 'password', profile.id, 5)
-        token = reauthenticate(profile, body.currentPassword.get_secret_value())
+        token = reauthenticate(profile, body.currentPassword.get_secret_value(), auth[0].digest)
         provider.change_password(token, body.newPassword.get_secret_value())
         invalidate_all(profile.id)
         try:
@@ -408,7 +497,7 @@ def create_app(settings: Settings | None = None, provider_transport=None) -> Fas
     def request_deletion(body: DeletionRequest, request: Request, auth=Depends(current_mutation)):
         _, profile, _access = auth
         rate_limit(request, 'delete', profile.id, 3)
-        token = reauthenticate(profile, body.currentPassword.get_secret_value())
+        token = reauthenticate(profile, body.currentPassword.get_secret_value(), auth[0].digest)
         try:
             provider.logout(token)
         except ApiError:
@@ -422,6 +511,19 @@ def create_app(settings: Settings | None = None, provider_transport=None) -> Fas
                 p.deletion_requested_at = now()
         # No destructive deletion until ownership, retention and provider deletion are implemented.
         return JSONResponse({'status': 'requested', 'message': 'Deletion request recorded; account is not deleted.'}, 202)
+
+    @app.post(PREFIX + '/account/delete/cancel')
+    def cancel_deletion(body: CancelDeletion, request: Request, auth=Depends(current_mutation)):
+        session, profile, _ = auth
+        rate_limit(request, 'cancel-deletion', profile.id, 3)
+        token = reauthenticate(profile, body.currentPassword.get_secret_value(), session.digest)
+        provider.logout(token)
+        with db_factory.begin() as db:
+            account = db.get(Profile, profile.id, with_for_update=True)
+            if account.deletion_started_at is not None or account.deletion_requested_at is None:
+                raise ApiError(409, 'deletion_state', 'This request cannot be canceled.')
+            account.deletion_requested_at = None
+        return {'ok': True}
 
     @app.post(PREFIX + '/auth/logout')
     def logout(response: Response, auth=Depends(current_mutation)):
@@ -466,7 +568,7 @@ def create_app(settings: Settings | None = None, provider_transport=None) -> Fas
 
     @app.get('/{filename}')
     def public_file(filename: str):
-        if filename in {'login.html', 'signup.html', 'verify.html', 'recover.html', 'phase1.js', 'phase1.css', 'secure.js', 'secure.css', 'flows.js', 'flows.css'}:
+        if filename in {'login.html', 'signup.html', 'verify.html', 'recover.html', 'phase1.js', 'step-up.js', 'phase1.css', 'secure.js', 'secure.css', 'flows.js', 'flows.css'}:
             return FileResponse(ROOT / 'frontend_phase1' / filename)
         if filename in {'styles.css', 'app.js', 'liquid.js', 'faq.js', 'auth-mode.js', 'auth.css', 'rays.js', 'dashboard.css', 'icons.js', 'documents.js', 'insights.js', 'operations.js', 'insights.css', 'delivery.js', 'delivery.css', 'chimes.js'}:
             return FileResponse(ROOT / filename)

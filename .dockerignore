@@ -27,11 +27,15 @@
 !localdev/
 !localdev/*.py
 !localdev/policy.txt
+!docs/
+docs/*
+!docs/workspace-example.json
 !tests/
 !tests/*
 !engineering/
 !engineering/contracts/
 !engineering/contracts/*.json
+!engineering/contracts/onboarding-client.mjs
 **/.env*
 **/*.db
 **/*.sqlite*

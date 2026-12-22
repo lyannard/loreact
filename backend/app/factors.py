@@ -73,7 +73,7 @@ def mount(app, mutation, limit, reauth, provider, cipher):
         session, user, _ = auth
         limit(request, "factor", user.id, 6)
         if isinstance(body, Setup):
-            token = reauth(user, body.password.get_secret_value())
+            token = reauth(user, body.password.get_secret_value(), auth[0].digest)
             provider.logout(token)
         with app.state.db_factory.begin() as db:
             p = db.get(Profile, user.id, with_for_update=True)

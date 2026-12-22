@@ -60,3 +60,18 @@ button:disabled {
     border: 1px solid var(--line);
     border-radius: 8px;
 }
+
+.auth .secondary {
+    margin-top: 14px;
+    padding: 10px 14px;
+}
+.auth #status:empty {
+    margin: 0;
+}
+#verifyForm > p {
+    margin-top: 12px;
+    overflow-wrap: anywhere;
+}
+#confirmAddress {
+    margin-top: 20px;
+}

@@ -17,7 +17,7 @@ assets/footer-ink.webp assets/footer-ink-dark.webp assets/ink-field.webp
 """.split()
 APP = """
 index.html login.html signup.html verify.html recover.html dashboard.html workspace.html
-phase1.css phase1.js secure.js secure.css flows.css flows.js
+phase1.css phase1.js step-up.js secure.js secure.css flows.css flows.js
 """.split()
 DEMO = """
 account.css account.js api-client.js auth.js billing.css billing.js config.js dashboard.html

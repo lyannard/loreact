@@ -120,3 +120,11 @@ class SupportEvent(Base):
     actor: Mapped[str] = mapped_column(String(36))
     action: Mapped[str] = mapped_column(String(80))
     created: Mapped[int] = mapped_column(BigInteger, index=True)
+
+
+class AuthFlow(Base):
+    __tablename__ = "auth_flows"
+
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    expires: Mapped[int] = mapped_column(BigInteger)
+    payload: Mapped[str] = mapped_column(Text)
