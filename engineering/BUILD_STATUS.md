@@ -1,3 +1,11 @@
+# Loreact B06 | Processing and human review
+
+[Run, test and configure B06](../docs/B06.md) · [Route inventory](../engineering/contracts/b06.json)
+
+Start-B06.cmd runs the local pilot. Database head is 0010_processing. Registered jobs now resume from encrypted checkpoints, route exceptions to people and require current review decisions. Processing uses isolated table parsing and deterministic rules. External delivery, live credentials and commercial settlement still require later validation. Prior release notes follow.
+
+---
+
 # Loreact B05 | Quotes and reservations
 
 [Setup, permissions, API and tests](../docs/B05.md) · [Route inventory](../engineering/contracts/b05.json)

@@ -1,3 +1,11 @@
+# Loreact B06 | Processing and human review
+
+[Run, test and configure B06](docs/B06.md) · [Route inventory](engineering/contracts/b06.json)
+
+Start-B06.cmd runs the local pilot. Database head is 0010_processing. Registered jobs now resume from encrypted checkpoints, route exceptions to people and require current review decisions. Processing uses isolated table parsing and deterministic rules. External delivery, live credentials and commercial settlement still require later validation. Prior release notes follow.
+
+---
+
 # Loreact B05 | Quotes and reservations
 
 [Setup, permissions, API and tests](docs/B05.md) · [Route inventory](engineering/contracts/b05.json)
@@ -150,10 +158,10 @@ Work in [roadmap](engineering/ROADMAP.md) order. Implement and test adapters loc
 
 ### B06 — process jobs and resolve exceptions
 
-- [ ] Connect [worker processing](engineering/10_JOB_WORKER.md) to dispatch, a scheduler and an isolated parser or inference service. Pin inputs, heartbeat leases, checkpoint each stage and reject stale writes. Bound concurrent tenants, tool calls, execution time and retries. Handle cancellation during inference and replay failed work without duplicate effects.
-- [ ] Extract through [permitted tools](engineering/contracts/tool_registry.json). Validate outputs against schemas and independently check evidence, units, package size, price basis, material, dimensions and identity. Calculate unit costs deterministically. Flag conflicting sources, possible duplicates and insufficient evidence. Preserve stable record IDs independent of SKU.
-- [ ] Show real progress, safe activity summaries and recovery actions. Create employee tasks with evidence, assignee, due time, escalation, reassignment, reopening and resolution. Route physical counts to people and compare their recorded evidence with an authorized digital stock source. Never infer a physical count from a file.
-- [ ] Deliver deduplicated in-app and configured email alerts with read state, preferences, accessible visual cues and optional sound. Recheck access when opening a notification. A corrected row must revalidate affected matches and invalidate any stale unpaid result version.
+- [x] Connect [worker processing](engineering/10_JOB_WORKER.md) to dispatch, a scheduler and an isolated parser or inference service. Pin inputs, heartbeat leases, checkpoint each stage and reject stale writes. Bound concurrent tenants, tool calls, execution time and retries. Handle cancellation during inference and replay failed work without duplicate effects.
+- [x] Extract through [permitted tools](engineering/contracts/tool_registry.json). Validate outputs against schemas and independently check evidence, units, package size, price basis, material, dimensions and identity. Calculate unit costs deterministically. Flag conflicting sources, possible duplicates and insufficient evidence. Preserve stable record IDs independent of SKU.
+- [x] Show real progress, safe activity summaries and recovery actions. Create employee tasks with evidence, assignee, due time, escalation, reassignment, reopening and resolution. Route physical counts to people and compare their recorded evidence with an authorized digital stock source. Never infer a physical count from a file.
+- [x] Deliver deduplicated in-app and configured email alerts with read state, preferences, accessible visual cues and optional sound. Recheck access when opening a notification. A corrected row must revalidate affected matches and invalidate any stale unpaid result version.
 
 **Exit test.** Interrupt a worker mid-job, resume on another process and check one result per candidate. Trigger a provider outage, a conflicting field and a duplicate. Confirm correct routing and no invented values, repeated alerts or stuck holds.
 

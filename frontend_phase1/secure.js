@@ -222,6 +222,7 @@ function render(next) {
     };
     $('view').innerHTML = routesView[page]();
     Flow8.mount();
+    ReviewDesk.mount();
     if ($('expertDesk')) ExpertDesk.list();
     if ($('budgetDesk')) JobBudget.list();
     if (page === 'Documents') Sources.list();
@@ -473,7 +474,7 @@ function tasks() {
             'Tasks',
             manager() ? 'Team assignments' : 'Your assignments',
             manager() ? primary('task', 'New task') : '',
-        ) + section('', items('task').map(taskRow).join('') || '<p>No tasks assigned yet.</p>')
+        ) + ReviewDesk.slot('tasks') + section('Other tasks', items('task').map(taskRow).join('') || '<p>No tasks assigned yet.</p>')
     );
 }
 
@@ -800,6 +801,7 @@ function download(item) {
 }
 
 async function act(action, id) {
+    if (action.startsWith('r-')) return ReviewDesk.act(action, id);
     if (action.startsWith('b-')) return JobBudget.act(action, id);
     if (action.startsWith('k-')) return ExpertDesk.perform(action,id);
     if (action.startsWith('source-')) return Sources.act(action, id);

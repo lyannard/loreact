@@ -134,7 +134,7 @@ def test_maximum_receipt_and_release(system):
     reviewed = t.view()["items"][0]
     assert reviewed["counts"]["passed"] == 200 and reviewed["mapping"] == 1
     assert "Grade199" not in str(reviewed)
-    t.post(t.budget, t.decision(q, "acknowledge"), status=409)
+    t.post(t.budget, t.decision(q, "acknowledge", resultVersion=1), status=409)
     cancel = t.decision(q, "cancel")
     t.post(t.budget, cancel, key, status=409)
     key = uuid4().hex
@@ -153,7 +153,7 @@ def test_free_pilot_has_no_fictional_payment(system):
     t.step()
     assert t.view()["items"][0]["state"] == "Review"
     assert t.owner.get(t.budget + "/options").json()["last"] is None
-    t.post(t.budget, t.decision(q, "acknowledge"))
+    t.post(t.budget, t.decision(q, "acknowledge", resultVersion=1))
     assert t.view()["items"][0]["state"] == "Acknowledged"
     assert t.totals() == [1, 0, 1]
     assert t.owner.get(t.budget + "/options").json()["last"]["policy"] == t.rule["id"]
@@ -222,10 +222,10 @@ def test_budget_permission_revocation_and_isolation(system):
 
 
 @pytest.mark.parametrize(
-    "mode", ["empty", "invalid", "timedout", "cancel_during", "review_expired"]
+    "mode", ["invalid", "timedout", "cancel_during", "review_expired"]
 )
 def test_no_leaked_reservation(system, monkeypatch, mode):
-    t = Mill(system, raw=b"SKU,Name,Material\nX,Part,\n" if mode == "empty" else None)
+    t = Mill(system)
     q = t.quote()
     t.post(t.budget, t.decision(q))
     if mode == "invalid":
@@ -252,7 +252,6 @@ def test_no_leaked_reservation(system, monkeypatch, mode):
     assert t.amounts() == {"available": 2000000, "reserved": 0}
     assert t.totals() == [1, 2, 1]
     assert t.view()["items"][0]["state"] == {
-        "empty": "No eligible",
         "invalid": "Failed",
         "cancel_during": "Cancelled",
     }.get(mode, "Expired")

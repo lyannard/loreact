@@ -12,6 +12,7 @@ const Sources = (() => {
         pack: 'Units per pack',
         cost: 'Price per pack',
         category: 'Category',
+        stock: 'Digital stock (units)',
     };
     const labels = {
         initiated: 'Waiting for file',

@@ -791,6 +791,8 @@ def change(db, org, actor, role, cmd):
                 if data["assignee"] == user and data["state"] == "Open":
                     data["assignee"] = org.owner
                     item.data = json.dumps(data)
+        from .review_events import reassign_member
+        reassign_member(db,org,user)
         db.delete(member)
         return ("Member left" if action == "leave" else "Member removed"), user
     return work(db, org, actor, role, cmd)
@@ -816,6 +818,8 @@ def mount(app, current, current_mutation, rate_limit, reauthenticate, provider):
         return profile
 
     from . import intake, knowledge, budget
+    from . import reviews
+    reviews.mount(app,current,current_mutation,identity,rate_limit)
     budget.mount(app,current,current_mutation,identity,rate_limit)
     knowledge.mount(app,current,current_mutation,identity,rate_limit)
     intake.mount(app, current, current_mutation, identity, rate_limit)

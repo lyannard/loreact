@@ -13,10 +13,12 @@ from . import dispatch
 from .intake import digest
 from .knowledge import Reference, source
 from .models import Membership, Profile
+from .review_events import cancel_tasks
 from .rule_engine import ENGINE, Strict, Text
 from .schema_b03 import sources
 from .schema_b04 import records
 from .schema_b05 import accounts, entries, jobs, quotes
+from .schema_b06 import runs
 from .source_worker import codec
 from .workspace import advance, audit, get_role, now, require
 
@@ -38,6 +40,7 @@ class Offer(Strict):
     action: Literal["quote"]
     document: Text
     mapping: int = Field(ge=1, le=100)
+    reference: Reference | None = None
     policy: Text
     ruleDigest: str = Field(pattern="^[a-f0-9]{64}$")
 
@@ -48,6 +51,7 @@ class Decision(Strict):
     digest: str = Field(pattern="^[a-f0-9]{64}$")
     confirmed: StrictBool
     pilotTerms: StrictBool = False
+    resultVersion: int | None = Field(default=None, ge=1)
 
 
 Command = Annotated[Offer | Decision, Field(discriminator="action")]
@@ -119,6 +123,7 @@ def close(db, job, state, reason, actor=None, counts=None):
         )
     )
     require(result.rowcount == 1, "The job has already changed. Refresh Jobs.", 409)
+    cancel_tasks(db, job.org, job.id)
     transfer(db, job.org, job.id, job.maximum, "release")
 
 
@@ -225,7 +230,7 @@ class Desk:
             "last": dict(last._mapping) if last else None,
         }
 
-    def snapshot(self, requester, document, version, policy, expected):
+    def snapshot(self, requester, document, version, policy, expected, reference=None):
         require(self.price, "Job quoting is disabled for this organization.")
         member = self.db.get(Membership, (requester, self.key))
         user = self.db.get(Profile, requester)
@@ -256,6 +261,11 @@ class Desk:
             manager,
             Reference(document=document, version=version),
             self.cipher,
+        )
+        require(
+            "stock" not in meta["columns"],
+            "Use a stock mapping only as a separate reference file.",
+            422,
         )
         payload = self.db.scalar(
             select(records.c.payload).where(
@@ -301,12 +311,59 @@ class Desk:
                 for row in rows
             ],
         }
+        contract["reference"] = None
+        if reference:
+            require(
+                reference.document != document, "Choose a separate reference file.", 422
+            )
+            active = self.db.scalar(
+                select(sources.c.version).where(
+                    match(sources, self.key, reference.document),
+                    sources.c.state == "approved",
+                )
+            )
+            require(
+                active == reference.version,
+                "Reference changed. Request a new quote.",
+                409,
+            )
+            other, base = source(
+                self.db, self.key, requester, manager, reference, self.cipher
+            )
+            stock = "stock" in other["columns"]
+            require(
+                self.manager or not stock,
+                "Only a manager can authorize digital stock.",
+                403,
+            )
+            require(
+                stock or set(rule["rule"]["identityFields"]) <= other["columns"].keys(),
+                "Map the matching fields in the reference file.",
+                422,
+            )
+            contract["reference"] = {
+                "document": reference.document,
+                "mapping": reference.version,
+                "mappingHash": other["mapping"],
+                "sourceHash": other["sha256"],
+                "unit": other["unit"],
+                "stock": stock,
+            }
+            frozen["baseline"] = [
+                {k: row["values"][i] for k, i in other["columns"].items()}
+                for row in base
+            ]
         contract["inputHash"] = digest(frozen)
         return contract, frozen
 
     def offer(self, body):
         contract, _ = self.snapshot(
-            self.uid, body.document, body.mapping, body.policy, body.ruleDigest
+            self.uid,
+            body.document,
+            body.mapping,
+            body.policy,
+            body.ruleDigest,
+            body.reference,
         )
         stamp = now()
         # An offer holds no money. Identical pending requests reuse their review screen.
@@ -320,7 +377,9 @@ class Desk:
             )
         ):
             prior = json.loads(old.contract)
-            if old.expires > stamp and all(prior[k] == v for k, v in contract.items()):
+            if old.expires > stamp and all(
+                prior.get(k) == v for k, v in contract.items()
+            ):
                 self.reused = True
                 return old.id
             self.db.execute(
@@ -397,6 +456,13 @@ class Desk:
                 )
             else:
                 require(self.finance)
+                reviewed = json.loads(existing.counts or "{}")
+                require(
+                    not reviewed.get("pending")
+                    and reviewed.get("version") == body.resultVersion,
+                    "Resolve outstanding tasks and review the latest version.",
+                    409,
+                )
                 require(
                     existing.pilot
                     and existing.state == "Review"
@@ -432,6 +498,12 @@ class Desk:
             contract["mapping"],
             q.policy,
             contract["ruleDigest"],
+            Reference(
+                document=contract["reference"]["document"],
+                version=contract["reference"]["mapping"],
+            )
+            if contract.get("reference")
+            else None,
         )
         current.update(quote=q.id, issued=q.created, expires=q.expires)
         require(
@@ -491,6 +563,12 @@ class Desk:
         c = json.loads(q.contract)
         result = dict(**c, digest=q.digest, state=q.state)
         if job:
+            progress = self.db.execute(
+                select(runs.c.stage, runs.c.processed, runs.c.updated).where(
+                    runs.c.org == self.key, runs.c.job == job.id
+                )
+            ).first()
+            result["progress"] = dict(progress._mapping) if progress else None
             result.update(
                 job=job.id,
                 state=job.state,
@@ -505,6 +583,16 @@ class Desk:
                 result["state"] = "Expired"
             elif (
                 not self.price
+                or "reference" not in c
+                or (
+                    c.get("reference")
+                    and self.db.scalar(
+                        select(sources.c.version).where(
+                            match(sources, self.key, c["reference"]["document"])
+                        )
+                    )
+                    != c["reference"]["mapping"]
+                )
                 or any(c[k] != v for k, v in self.price.items())
                 or not self.db.scalar(
                     select(records.c.id).where(

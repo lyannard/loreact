@@ -26,6 +26,7 @@ class Settings(BaseSettings):
     job_rate_idr: int | None = Field(default=None,ge=0,le=1000000000)
     job_terms_version: str = Field(default="",max_length=80)
     job_rate_version: str = Field(default="",max_length=80)
+    review_mail_enabled: bool = False
     new_jobs_enabled: bool = False
     payments_enabled: bool = False
     model_calls_enabled: bool = False
@@ -164,7 +165,7 @@ class Settings(BaseSettings):
             if not self.clamd_host or self.document_key == self.session_encryption_key:
                 raise ValueError("Private uploads require ClamAV and a dedicated encryption key")
             Fernet(self.document_key.encode())
-        if self.invitation_mail_enabled and (
+        if (self.invitation_mail_enabled or self.review_mail_enabled) and (
             not all((self.smtp_host, self.smtp_user, self.smtp_password))
             or "@" not in self.smtp_sender
             or any(c.isspace() for c in self.smtp_sender)

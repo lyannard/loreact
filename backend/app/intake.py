@@ -35,6 +35,7 @@ ALIASES = {
     "pack": ["pack", "isi", "isi kemasan", "qty per pack"],
     "cost": ["cost", "price", "harga", "harga kemasan", "harga idr"],
     "category": ["category", "kategori"],
+    "stock": ["digital stock", "stock", "stok", "on hand"],
 }
 SUMMARY = [c for c in docs.c if c.name not in {"original", "quarantine", "parsed"}]
 
@@ -50,7 +51,7 @@ class Intent(Strict):
 class Mapping(Strict):
     version: StrictInt = Field(ge=0)
     sheet: StrictInt = Field(ge=0, le=4)
-    columns: dict[str, StrictInt] = Field(min_length=2, max_length=9)
+    columns: dict[str, StrictInt] = Field(min_length=2, max_length=10)
     unit: Literal["mm", "cm", "in"]
     currency: Literal["IDR"]
     confirmed: Literal[True]
@@ -91,6 +92,8 @@ def validate(sheet, columns):
             value = row["values"][index].strip()
             if not value:
                 continue
+            if field == "stock":
+                check(re.fullmatch(r"[0-9]{1,12}", value), f"Check digital stock in row {n}. Use whole units.")
             if field == "sku":
                 key = unicodedata.normalize("NFKC", value).casefold()
                 check(key not in seen, f"Duplicate SKU in data row {n}. Correct the source.")

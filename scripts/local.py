@@ -79,6 +79,7 @@ def configure(role):
         GOOGLE_ENABLED="false",
         EMAIL_CHANGE_ENABLED="false",
         INVITATION_MAIL_ENABLED="false",
+        REVIEW_MAIL_ENABLED="false",
         POLICY_VERSION="local-only",
         STAFF_USER_IDS="[]",
         TERMS_FILE=policy,
