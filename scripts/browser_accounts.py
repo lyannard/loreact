@@ -10,14 +10,17 @@ from smoke import DEMO, INBOX, ORIGIN, wait
 def check_dialog_width(page):
     # Report dimensions and control names only. Never log user-supplied content.
     layout = page.locator("#pop").evaluate("""el => {
-        const right = el.getBoundingClientRect().right;
-        const outside = Array.from(el.querySelectorAll("*"))
-            .filter(n => n.getBoundingClientRect().right > right)
+        const {left, right} = el.getBoundingClientRect();
+        const outside = Array.from(el.querySelectorAll("input,select,textarea,label,button,legend,summary,p,h2,h3"))
+            .filter(n => {
+                const r = n.getBoundingClientRect();
+                return r.width > 0 && (r.right > right || r.left < left);
+            })
             .slice(0, 6)
             .map(n => [n.tagName, n.className, n.name, n.clientWidth]);
         return {scroll: el.scrollWidth, width: el.clientWidth, outside};
     }""")
-    assert layout["scroll"] <= layout["width"], layout
+    assert layout["scroll"] <= layout["width"] and not layout["outside"], layout
 
 
 def check(browser, width, extra=None):
@@ -222,8 +225,9 @@ def verify_rule(page, width):
         (width, 820),
     ]:
         page.set_viewport_size({"width": w, "height": h})
+        check_dialog_width(page)
         assert page.locator("#pop").evaluate(
-            "(el) => el.scrollWidth <= el.clientWidth + 1 && el.getBoundingClientRect().bottom <= innerHeight+1"
+            "(el) => el.getBoundingClientRect().bottom <= innerHeight+1"
         ), ("preview overflow", w)
         assert page.evaluate(
             "document.documentElement.scrollWidth <= innerWidth + 1"
@@ -236,7 +240,7 @@ def verify_rule(page, width):
         submit.click()
     expect(page.locator("#pop")).to_contain_text("Pilot access")
     expect(page.locator("#resultDesk")).to_contain_text("Free pilot")
-    assert page.locator("#pop").evaluate("(el) => el.scrollWidth <= el.clientWidth + 1")
+    check_dialog_width(page)
     for fmt in ("csv", "xlsx", "json"):
         with page.expect_download(timeout=15000) as event:
             button = page.locator(f"#pop [data-do=z-file][data-id={fmt}]")

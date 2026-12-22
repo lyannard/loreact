@@ -329,10 +329,19 @@ dialog {
     background: var(--bg);
     width: min(480px, calc(100% - 24px));
     max-height: 90dvh;
-    padding: 24px;
+    padding: 0;
     border-radius: 13px;
     border: 1px solid var(--line);
     box-shadow: 0 18px 72px #0002;
+}
+/* Keep the native dialog as the vertical scrollport. Give form controls
+   their own padded box so WebKit does not extend the scrollport for
+   intrinsic text inside native pickers. The inset includes focus rings. */
+#pop > form {
+    width: 100%;
+    padding: 24px;
+    margin: 0;
+    contain: paint;
 }
 dialog::backdrop {
     background: #15151060;
@@ -410,7 +419,7 @@ th {
         padding: 28px 16px 65px;
     }
     section,
-    dialog {
+    #pop > form {
         padding: 16px;
     }
     h1 {
