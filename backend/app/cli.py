@@ -38,7 +38,7 @@ def main():
             stage = "migration revision"
             raise ValueError
     except (ValueError, OSError, RuntimeError, SQLAlchemyError, ImportError):
-        sys.exit(f"Check failed at {stage}. Review the B04 setup guide.")
+        sys.exit(f"Check failed at {stage}. Review the B05 setup guide.")
     print(f"OK {settings.deployment_tier} database ready at {REVISION}. External services untested.")
 
 

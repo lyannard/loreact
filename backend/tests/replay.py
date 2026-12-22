@@ -70,7 +70,7 @@ with tempfile.TemporaryDirectory() as tmp, pytest.MonkeyPatch.context() as m:
     dst = Path(tmp) / "client"
     dst.mkdir()
     ui = ROOT / "frontend_phase1"
-    for name in ["step-up.js", "intake.js", "call.js", "pcm.js", "expert.js", "secure.js", "secure.css", "flows.js", "flows.css"]:
+    for name in ["step-up.js", "intake.js", "call.js", "pcm.js", "expert.js", "budget.js", "secure.js", "secure.css", "flows.js", "flows.css"]:
         shutil.copy(ui / name, dst / name)
     for name in [
         "icons.js",
