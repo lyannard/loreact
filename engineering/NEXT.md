@@ -1,3 +1,9 @@
+# B05 | Quote a job and reserve the maximum cost
+
+Read [B04](../docs/B04.md) and the [roadmap](ROADMAP.md). Preserve revision 0008_knowledge, B03 source evidence, active rule digests and replay behavior. Bind new quotes to the exact mapping and rule versions. Invalidate unused quotes when the input changes. Never bill B04 assessments or historical manual records. Keep provider acceptance and real payment activation separate.
+
+---
+
 # B04 | Expert interviews and verified rules
 
 Start with the [B03 runbook](../docs/B03.md) and [roadmap](ROADMAP.md). Preserve migration 0007_documents, approval history and the existing demo. Authorize reference access before every use. Pin evidence to an approved document, version and digest. Require consent for recording, support pause and resume, and test proposed rules before human activation. Never send private material to a provider without authorization. Keep commercial effects disabled.

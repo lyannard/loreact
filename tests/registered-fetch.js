@@ -7,6 +7,9 @@ const sort = (v) =>
     );
 window.fetch = async (url, options) => {
     const org = snapshots[pos];
+    if (url.endsWith('/knowledge') || url.includes('/documents?')) {
+        return {ok:true, json:async()=>({items:[],more:false})};
+    }
     if (options.body) {
         let payload = JSON.parse(options.body);
         if (sort(payload) !== sort(org.expected)) throw Error('Payload mismatch at step ' + pos);

@@ -1,3 +1,11 @@
+# B04 | Expert interviews and rules
+
+[Setup](../docs/B04.md) · [API inventory](contracts/b04.json) · [Review and CI](https://github.com/lyannard/loreact/pull/3)
+
+PostgreSQL 16 passed 73 tests. SQLite passed 69 and skipped four PostgreSQL-only checks. Both emitted an existing Starlette/AnyIO deprecation warning. Tests include transcript correction, replay, stale writes, access boundaries, role changes, interrupted voice, malformed model replies, immutable rule revisions, rollback and changed behavior on an approved document. The browser suite uses synthetic accounts. Provider tests use doubles. Confirm the exact commit's GitHub checks before merging. Live model, hosting, real device and provider acceptance remain open.
+
+---
+
 # B03 | Private documents
 
 [Runbook](../docs/B03.md) · [46 routes and 40 workspace commands](contracts/b03.json)

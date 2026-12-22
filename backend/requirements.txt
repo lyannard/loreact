@@ -11,3 +11,5 @@ cryptography==46.0.4
 psycopg[binary]==3.3.10
 pyotp==2.9.0
 pypdf==6.21.4
+websockets==16.0
+tzdata==2025.2

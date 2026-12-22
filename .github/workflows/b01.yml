@@ -1,4 +1,4 @@
-name: B03
+name: B04
 on: [push, pull_request]
 permissions:
   contents: read
@@ -45,6 +45,8 @@ jobs:
           python -m pip install playwright==1.62.0
           python -m playwright install --with-deps chromium
           python scripts/browser.py
+      - name: Browser voice transport with synthetic media and local provider doubles
+        run: python scripts/browser_voice.py
   containers:
     runs-on: ubuntu-latest
     timeout-minutes: 20

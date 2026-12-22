@@ -17,7 +17,7 @@ assets/footer-ink.webp assets/footer-ink-dark.webp assets/ink-field.webp
 """.split()
 APP = """
 index.html login.html signup.html verify.html recover.html dashboard.html workspace.html
-phase1.css phase1.js step-up.js intake.js secure.js secure.css flows.css flows.js
+phase1.css phase1.js step-up.js intake.js expert.js call.js pcm.js secure.js secure.css flows.css flows.js
 """.split()
 DEMO = """
 account.css account.js api-client.js auth.js billing.css billing.js config.js dashboard.html
@@ -69,6 +69,9 @@ def build(mode, upstream=None, demo=None):
             }
         ],
     }
+    if mode == "app":
+        config["headers"].append({"source": "/workspace.html", "headers": [
+            {"key":"Permissions-Policy","value":"camera=(self), microphone=(self), geolocation=()"}]})
     if upstream:
         config["rewrites"] = [
             {"source": path, "destination": origin(upstream) + path}

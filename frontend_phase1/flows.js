@@ -127,7 +127,7 @@ const Flow8 = (() => {
     }
     function tests() {
         return (
-            title('Test & validation', 'Compare the fields you supply with the rule’s required columns.') +
+            title('Test & validation', 'Review executable rules and run your examples before activation.') + section('Executable rules',ExpertDesk.slot()) +
             (items('rule')
                 .filter((r) => r.state === 'Draft' || r.state === 'Active')
                 .map((r) =>
