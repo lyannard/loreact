@@ -255,6 +255,7 @@ async function init() {
             $('reveal').textContent = hidden ? 'Hide' : 'Show';
         };
         window.mountAccessMode(page, (next) => {
+            form.reset();
             signup = next === 'signup';
             $('password').autocomplete = signup ? 'new-password' : 'current-password';
             $('password').minLength = signup ? 12 : 1;

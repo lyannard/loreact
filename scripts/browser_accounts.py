@@ -39,9 +39,7 @@ def check(browser, width):
     expect(page.locator("#email")).to_be_hidden()
     page.fill("#code", code)
     page.locator("#verifyForm button[type=submit]").click()
-    page.wait_for_function(
-        "location.pathname === '/dashboard.html' || location.pathname === '/workspace.html'"
-    )
+    page.wait_for_url("**/workspace.html")
     response = context.request.get(ORIGIN + "/api/v1/account")
     assert response.ok and response.json()["profile"]["email"] == email
     assert all("loreact_session" not in c["name"] for c in context.cookies(DEMO))
