@@ -90,6 +90,25 @@ class Mill(Lab):
             "pilotTerms": True,
         } | options
 
+    def result_path(self):
+        return self.budget.removesuffix("/budget") + "/results"
+
+    def preview(self, job):
+        return self.owner.get(self.result_path() + "/" + job).raise_for_status().json()
+
+    def accept(self, job):
+        p = self.preview(job)
+        m = p["manifest"]
+        return {
+            "job": job,
+            "version": m["version"],
+            "digest": p["digest"],
+            "action": "accept",
+            "amount": m["amount"],
+            "confirmed": True,
+            "pilot": m["pilot"],
+        }
+
     def step(self):
         with runtime(self.app, "worker") as factory:
             assert worker.process(factory, self.settings)
@@ -153,8 +172,9 @@ def test_free_pilot_has_no_fictional_payment(system):
     t.step()
     assert t.view()["items"][0]["state"] == "Review"
     assert t.owner.get(t.budget + "/options").json()["last"] is None
-    t.post(t.budget, t.decision(q, "acknowledge", resultVersion=1))
-    assert t.view()["items"][0]["state"] == "Acknowledged"
+    t.post(t.budget, t.decision(q, "acknowledge", resultVersion=1), status=409)
+    t.post(t.result_path(), t.accept(t.view()["items"][0]["job"]))
+    assert t.view()["items"][0]["state"] == "Accepted"
     assert t.totals() == [1, 0, 1]
     assert t.owner.get(t.budget + "/options").json()["last"]["policy"] == t.rule["id"]
 

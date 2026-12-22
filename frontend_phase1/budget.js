@@ -150,7 +150,6 @@ const JobBudget = (() => {
             quote: q.quote,
             digest: q.digest,
             confirmed: true,
-            resultVersion: action === 'acknowledge' ? (q.counts.version ?? null) : null,
             pilotTerms: action === 'submit' && q.pilot,
         });
         await load();
@@ -160,7 +159,6 @@ const JobBudget = (() => {
                 submit: 'Job submitted. Check progress in Jobs.',
                 withdraw: 'Quote withdrawn.',
                 cancel: 'Job cancelled. Any reserved credit has been released.',
-                acknowledge: 'Pilot review recorded.',
             }[action],
         );
     }
@@ -200,6 +198,7 @@ const JobBudget = (() => {
             );
         if (d.balance)
             html += row('Available ' + money(d.balance.available), 'Reserved ' + money(d.balance.reserved));
+        if (q.retentionDays) html += row('Result access', q.retentionDays + ' days from acceptance');
         if (q.reference)
             html += row(
                 q.reference.stock ? 'Digital stock · physical count required' : 'Reference catalog',
@@ -223,7 +222,12 @@ const JobBudget = (() => {
                         ? ' · ' + q.counts.unresolved + ' unresolved · ' + q.counts.excluded + ' excluded'
                         : ''),
             );
-        if (q.reason) html += '<p>' + esc(q.reason) + (q.pilot ? '' : ' Credit released.') + '</p>';
+        if (q.reason)
+            html +=
+                '<p>' +
+                esc(q.reason) +
+                (q.pilot || q.state === 'Accepted' ? '' : ' Credit released.') +
+                '</p>';
         if (q.state === 'Queued') html += btn('b-open', 'Refresh status', id);
         if (q.state === 'Review' && q.counts?.pending)
             html += row(
@@ -231,13 +235,14 @@ const JobBudget = (() => {
                 q.counts.pending + ' open · Resolve outstanding tasks before acknowledgement.',
                 btn('r-job', 'View tasks', q.job),
             );
-        else if (q.state === 'Review')
-            html +=
-                '<p>Review the counts above. ' +
-                (q.pilot
-                    ? 'Acknowledgement records this review only.'
-                    : 'Settlement is unavailable. The hold releases at the deadline.') +
-                '</p>';
+        else if (q.state === 'Review' || q.state === 'Accepted')
+            html += row(
+                q.state === 'Review' ? 'Ready for approval' : 'Delivery',
+                q.state === 'Review'
+                    ? 'Check the fixed preview and final amount.'
+                    : 'Open the accepted version.',
+                btn('z-open', q.state === 'Review' ? 'Review result' : 'View delivery', q.job, 'solid'),
+            );
         html +=
             '<details><summary>Quote details</summary>' +
             row('Quote', q.quote) +
@@ -278,11 +283,8 @@ const JobBudget = (() => {
                     '</label>';
                 send = q.pilot ? 'Start pilot' : 'Reserve and start';
             }
-        } else if (q.state === 'Review' && !q.counts?.pending && q.pilot && d.finance)
-            send = 'Acknowledge pilot';
-        ask(q.job ? 'Job review' : 'Quote review', html, send, () =>
-            decide(q, q.job ? 'acknowledge' : 'submit'),
-        );
+        }
+        ask(q.job ? 'Job review' : 'Quote review', html, send, () => decide(q, 'submit'));
     }
     function act(action, id) {
         if (action === 'b-page') return list(Number(id));

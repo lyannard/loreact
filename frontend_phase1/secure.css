@@ -510,3 +510,40 @@ dialog summary {
 #deviceStatus:not(:empty), #expertDesk, dialog .actions + label {
     margin-top: 16px;
 }
+
+/* Result evidence can include long, unbroken source labels and digests. */
+#content, #view, #pop form, .result-panel, .result-panel details,
+#resultDesk .actions, #resultCases .actions, #reviewDesk .actions {
+    min-width: 0;
+    max-width: 100%;
+}
+#view { max-width: 1020px; }
+dialog:has(.result-panel) {
+    width: min(620px, calc(100% - 24px));
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+.result-panel, #resultDesk, #resultCases { overflow-wrap: anywhere; }
+.result-panel p, .result-panel h3 { margin: 16px 0 8px; }
+.result-panel h3 { font-size: 15px; }
+.result-panel .check { margin: 22px 0 0; align-items: flex-start; line-height: 1.5; }
+.result-panel .check input { flex: 0 0 18px; margin: 2px 0; }
+.result-counts, .result-formats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px 10px;
+    margin: 18px 0;
+}
+.result-counts dt { color: var(--muted); font-size: 13px; }
+.result-counts dd { font-size: 21px; margin: 5px 0 0; font-variant-numeric: tabular-nums; }
+.result-formats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.result-panel details[open] summary { margin-bottom: 12px; }
+#resultDesk > .actions { margin-top: 18px; }
+@media (max-width: 520px) {
+    .result-counts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .result-panel button, #resultDesk button, dialog:has(.result-panel) button { min-height: 44px; }
+    .result-panel .actions > button, dialog:has(.result-panel) form > .actions > button { flex: 1 1 135px; }
+    .result-formats button { padding: 9px 5px; }
+    .result-panel details { padding: 12px; }
+}

@@ -10,7 +10,7 @@ from sqlalchemy import or_, select, text, update
 from sqlalchemy.exc import NoResultFound
 
 from . import boundaries as bounds
-from . import dispatch, review_events
+from . import dispatch, result_store, review_events
 from .budget import OPEN, REVIEW, TOPIC, close, match
 from .db import make_database
 from .intake import digest
@@ -174,6 +174,7 @@ def process(factory, settings):
                             manifest=counts["manifest"],
                         )
                     )
+                    result_store.freeze(db, latest, state, counts, codec(settings))
                     review_events.sync(db, org, latest.id, state, deadline)
                     db.execute(
                         update(jobs)
@@ -218,6 +219,7 @@ if __name__ == "__main__":
     try:
         while True:
             busy = review_events.tick(factory, settings)
+            busy = result_store.purge(factory) or busy
             if not process(factory, settings) and not busy:
                 time.sleep(1)
     finally:

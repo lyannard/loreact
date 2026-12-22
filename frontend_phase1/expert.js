@@ -647,8 +647,8 @@ const ExpertDesk = (() => {
                         d.results
                             .map((result, i) =>
                                 row(
-                                    'Row ' + (i + 1) + ' · ' + (result.values.sku || 'Missing SKU'),
-                                    result.issues.join(' · ') || result.values.name,
+                                    'Row ' + (i + 1) + (d.diagnosticOnly ? '' : ' · ' + (result.values.sku || 'Missing SKU')),
+                                    result.issues.join(' · ') || (d.diagnosticOnly ? 'Rule check' : result.values.name),
                                     tag(result.status),
                                 ),
                             )

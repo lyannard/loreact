@@ -548,6 +548,7 @@ class Store:
             "assessment",
             policy["title"] + " · v" + str(policy["revision"]),
             "Evaluated",
+            diagnosticOnly=True,
             resultHash=digest(payload),
             **payload,
         )
@@ -617,6 +618,8 @@ def mount(app, current, mutation, identity, rate):
                     d,
                 )
                 d["replayed"] = True
+                if d.get("diagnosticOnly"):
+                    d["results"]=[{"status":r["status"],"issues":r["issues"],"values":{}} for r in d["results"]]
             if d["kind"] == "policy" and not (
                 store.manager or (store.expert and d["author"] == store.uid)
             ):

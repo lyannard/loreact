@@ -85,6 +85,9 @@ def mount(app, current, mutation, identity, rate_limit, reauthenticate, provider
         bounds.bind(db, actor.id, mode="staff")
         return actor, session
 
+    from . import result_cases
+    result_cases.mount(app,current,mutation,staff,rate_limit)
+
     @app.get(BASE + "/{key}/support")
     def requests(key: str, page: int = Query(1, ge=1, le=100000), auth=Depends(current)):
         with factory() as db:

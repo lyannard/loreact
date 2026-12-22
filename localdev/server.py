@@ -49,6 +49,7 @@ def serve(role, state, host):
         import os
         from app.relay import deliver
         from app.source_worker import process
+        from app.result_store import purge
         from app.review_events import tick as review_tick
         from app.budget_worker import process as process_budget
         from app.config import Settings
@@ -63,6 +64,7 @@ def serve(role, state, host):
                 process(factory, settings)
                 process_budget(factory, settings)
                 review_tick(factory,settings)
+                purge(factory)
                 for _ in range(10):
                     if not deliver(factory):
                         break

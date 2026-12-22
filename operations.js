@@ -46,6 +46,7 @@
         function locked() {
             clearTimeout(expiry);
             snapshot = null;
+            adapter.clearCases?.();
             shell(`<form class="lr-box lr-unlock" data-form="unlock" method="post">
             <h2>Verify staff access</h2>
             <p class="lr-note">Confirm your password to review cases. Access ends after ten minutes or when your session expires.</p>
@@ -105,7 +106,8 @@
             <div class="lr-box"><h2>Recent activity</h2>
             ${snapshot.history.map((h) => `<div class="lr-line"><div><b>${esc(h.action)}</b><small>${esc(h.who)}${h.ticket ? ' · ' + esc(h.ticket.slice(0, 8)) : ''}</small></div><small>${date(h.created)}</small></div>`).join('') || '<p class="lr-note">No changes yet.</p>'}</div>`
                 : '';
-            shell(head + body + footer);
+            shell(head + (adapter.resultCases ? '<div id="resultCases"></div>' : '') + body + footer);
+            adapter.resultCases?.();
         }
 
         async function read() {

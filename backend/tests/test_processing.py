@@ -78,8 +78,8 @@ class Catalog(Mill):
             return json.loads(source_worker.codec(self.settings).decrypt(encrypted))
 
 
-def six(system):
-    c = Catalog(system, credit=0, rate=0)
+def six(system, paid=False):
+    c = Catalog(system) if paid else Catalog(system, credit=0, rate=0)
     rule = json.loads((FIX / "rule-fastener.json").read_text())
     values = {
         "sku": "Z",
@@ -154,7 +154,7 @@ def test_six_rows_reopen_and_freeze(system):
     c.review(c.task(), "unresolved")
     assert c.job_info()["counts"]["manifest"] != count["manifest"]
     c.post(c.budget, c.decision(c.q, "acknowledge", resultVersion=2), status=409)
-    c.post(c.budget, c.decision(c.q, "acknowledge", resultVersion=4))
+    c.post(c.result_path(), c.accept(c.job))
     assert c.owner.get(c.reviews + "/" + row["id"]).status_code == 409
 
 

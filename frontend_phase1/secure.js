@@ -68,7 +68,7 @@ async function api(path, body, method = body ? 'POST' : 'GET') {
     const write =
         method === 'POST' &&
         !path.endsWith('/invitations/send') &&
-        (path === base || path.startsWith(base + '/'));
+        (path === base || path.startsWith(base + '/') || path === '/operations/result-cases');
     const headers = body ? { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf } : {};
     if (write) headers['Idempotency-Key'] = crypto.randomUUID();
     const send = () =>
@@ -225,6 +225,7 @@ function render(next) {
     ReviewDesk.mount();
     if ($('expertDesk')) ExpertDesk.list();
     if ($('budgetDesk')) JobBudget.list();
+    if ($('resultDesk')) ResultDesk.list();
     if (page === 'Documents') Sources.list();
     if (page === 'Analytics') {
         LoreactInsights.mount($('reports'), {
@@ -241,6 +242,8 @@ function render(next) {
         LoreactOperations.mount($('reports'), {
             staff,
             local: false,
+            resultCases: staff ? ResultDesk.staffList : null,
+            clearCases: () => { if ($('resultCaseForm')) { pop.close(); pop.replaceChildren(); } },
             list: ({ page, state, reference }) =>
                 staff
                     ? api('/operations?' + new URLSearchParams({ page, state, reference }))
@@ -801,6 +804,7 @@ function download(item) {
 }
 
 async function act(action, id) {
+    if (action.startsWith('z-')) return ResultDesk.act(action, id);
     if (action.startsWith('r-')) return ReviewDesk.act(action, id);
     if (action.startsWith('b-')) return JobBudget.act(action, id);
     if (action.startsWith('k-')) return ExpertDesk.perform(action,id);
@@ -988,23 +992,24 @@ async function act(action, id) {
                               id,
                           )
                         : '') +
-                    (owner() ? ['budget', 'finance'].map((cap) =>
+                    (owner() ? ['budget', 'finance', 'export'].map((cap) =>
                         btn(cap + 'Access', (person(id).permissions?.includes(cap) ? 'Revoke ' : 'Allow ') +
-                            (cap === 'budget' ? 'budget approval' : 'finance review'), id)
+                            (cap === 'budget' ? 'budget approval' : cap === 'finance' ? 'finance review' : 'result exports'), id)
                     ).join('') : '') +
                     btn('remove', 'Remove member', id, 'danger'),
                 'Save role',
                 (v) => change('role', { user: id, ...v }),
             );
         case 'budgetAccess':
+        case 'exportAccess':
         case 'financeAccess': {
-            const capability = action === 'budgetAccess' ? 'budget' : 'finance';
+            const capability = action.slice(0, -6);
             const enabled = !person(id).permissions?.includes(capability);
-            const permission = capability === 'budget' ? 'approve reservations and cancel jobs' : 'acknowledge pilot reviews';
+            const permission = capability === 'budget' ? 'approve reservations and cancel jobs' : capability === 'finance' ? 'accept or reject results and approve settlement' : 'download all active accepted results';
             return ask(
                 (enabled ? 'Allow ' : 'Revoke ') + capability + ' access?',
                 '<p>' + esc(person(id).name) + (enabled ? ' will be able to ' : ' will lose permission to ') +
-                    permission + '. Both permissions include access to organization quotes and balances.</p>' +
+                    permission + (capability === 'export' ? '.</p>' : '. This includes access to organization quotes and balances.</p>') +
                     input('password', 'Your current password', '', 'type="password" autocomplete="current-password" maxlength="128"'),
                 enabled ? 'Allow access' : 'Revoke access',
                 (v) => change('permission', { user: id, capability, enabled, password: v.password }),

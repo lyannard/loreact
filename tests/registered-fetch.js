@@ -7,6 +7,7 @@ const sort = (v) =>
     );
 window.fetch = async (url, options) => {
     const org = snapshots[pos];
+    if (url.includes('/results?')) return {ok:true, json:async()=>({items:[],more:false})};
     if (url.includes('/reviews?')) return {ok:true, json:async()=>({items:[],unread:0})};
     if (url.includes('/budget?')) return {ok:true, json:async()=>({items:[],enabled:false,balance:null})};
     if (url.endsWith('/knowledge') || url.includes('/documents?')) {
