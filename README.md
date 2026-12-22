@@ -1,8 +1,6 @@
-# Loreact B01
+# Loreact B02
 
-Read the [B01 setup, tests and migration runbook](docs/B01.md) first. On Windows, open Start-B01.cmd. Use fictional details for local testing. The B00 setup notes below are historical. The current migration is 0005_boundaries.
-
----
+Start with [B02 setup and staging](docs/B02.md). Use Start-B02.cmd for a local test inbox. For real accounts configure Supabase, PostgreSQL and HTTPS as described in the guide. The database head is 0006_identity_flows. Earlier release notes below are historical.
 
 # B00 • Local development
 

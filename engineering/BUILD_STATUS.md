@@ -1,3 +1,20 @@
+# B02 | Registered accounts and company onboarding
+
+22 December 2026 · Database revision `0006_identity_flows` · [Setup and staging](../docs/B02.md) · [Contract inventory](contracts/b02.json)
+
+| Check | Result |
+|---|---|
+| PostgreSQL 16.2 | 51 tests passed using isolated databases, including role restrictions, OAuth state and PKCE exchange, one-use reauthentication, account recovery, invitations, onboarding and revocation. |
+| Filtered source tree | A separate file copy selected from the Docker input patterns ran the offline suite. 47 Python tests passed, four PostgreSQL-only checks skipped. Node suites, syntax checks and both static builds passed. |
+| Native HTTP tests | SQLite and PostgreSQL both passed signup, local inbox verification, invitation, join, four saved setup answers, removal, stale access denial, logout and recovery. |
+| Contracts | 39 API and health handlers, 40 workspace commands and 54 historical proposals. |
+| Open | Run actual Docker Compose, Windows and Chromium checks. Confirm real Supabase emails, Google redirects, secure address change, SMTP delivery and Vercel proxy behavior in staging. |
+
+Counts overlap. One existing Starlette/AnyIO deprecation warning appeared. External provider boundaries used local identity or HTTP and SMTP test doubles. The filtered copy is a file inclusion check. Docker was unavailable, and the installed Chromium launcher lacked its executable. The browser download was blocked. No production accounts were created and no external email was sent.
+
+---
+
+
 # B01 • 21 December 2026
 
 Input Loreact_B00.zip SHA-256 c9273cd7ba4f6db1a5416c735923f322038cb69aadd0360666ed911d40120795. Local imported baseline 38996b2. App revision 0005_boundaries. See docs/B01.md and engineering/NEXT.md.

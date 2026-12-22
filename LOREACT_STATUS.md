@@ -1,3 +1,13 @@
+# Loreact B02 | Release update
+
+22 December 2026 · [B02 runbook](docs/B02.md) · [Verification results](engineering/BUILD_STATUS.md) · [Current API](engineering/contracts/b02.json)
+
+The B01 snapshot below remains historical. B02 adds registered email verification with a masked destination, Google PKCE and one-time reauthentication, account email changes, deletion cancellation, resumable per-member setup, invitation renewal and optional SMTP delivery. It preserves demo isolation and historical work. Migration 0006_identity_flows adds a private table for expiring sign-in transactions. Reapply runtime grants.
+
+**Current decision.** The B02 code passed local API and database checks. Docker, browser and hosted integration acceptance remain open. Continue engineering with B03 private document ingestion. Do not enable public signup, confidential files or paid delivery on the basis of local evidence.
+
+---
+
 # Loreact B01 | What works and what remains before launch
 
 **21 December 2026 · [B01 source snapshot](https://github.com/lyannard/loreact/commit/ee18afc2c1ed405d2aa16b9add317a1bf29b2506) · Database revision `0005_boundaries` · Next phase [B02](#b02)**
