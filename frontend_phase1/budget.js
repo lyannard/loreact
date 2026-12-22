@@ -8,7 +8,14 @@ const JobBudget = (() => {
         section('Job quotes and reservations', '<div id="budgetDesk" aria-live="polite">Loading…</div>');
     const pending = (q) => ['Queued', 'Review'].includes(q.state);
     const cost = (q) => (q.pilot ? 'Zero-fee pilot' : money(q.maximum) + ' maximum');
-    const state = (q) => (q.state === 'No eligible' ? 'No eligible rows' : q.state);
+    const state = (q) =>
+        q.counts?.pending && q.state === 'Review'
+            ? 'Needs review'
+            : q.state === 'Queued' && q.progress
+              ? q.progress.stage + ' · ' + q.progress.processed + '/' + q.count
+              : q.state === 'No eligible'
+                ? 'No eligible rows'
+                : q.state;
     const ref = (q) => q.quote.slice(0, 8);
     const date = (q) =>
         q.state === 'Open'
@@ -102,6 +109,20 @@ const JobBudget = (() => {
                     ],
                     previous?.id || '',
                 ) +
+                select(
+                    'reference',
+                    'Reference catalog or digital stock (optional)',
+                    [
+                        ['', 'No reference'],
+                        ...files.map((f) => [
+                            f.id,
+                            f.name + ' · mapping ' + f.version + ' · ' + f.id.slice(0, 8),
+                        ]),
+                    ],
+                    '',
+                    false,
+                ) +
+                '<p>Use a separate approved file. A digital stock column requests a physical count for each item.</p>' +
                 (previous
                     ? '<p>Your last reviewed rule in this organization is selected. Check that it fits this file.</p>'
                     : '') +
@@ -112,6 +133,9 @@ const JobBudget = (() => {
                 const r = await api(path(), {
                     action: 'quote',
                     ...v,
+                    reference: v.reference
+                        ? { document: v.reference, version: files.find((f) => f.id === v.reference).version }
+                        : null,
                     mapping: files.find((f) => f.id === v.document).version,
                     ruleDigest: p.digest,
                 });
@@ -126,6 +150,7 @@ const JobBudget = (() => {
             quote: q.quote,
             digest: q.digest,
             confirmed: true,
+            resultVersion: action === 'acknowledge' ? (q.counts.version ?? null) : null,
             pilotTerms: action === 'submit' && q.pilot,
         });
         await load();
@@ -175,19 +200,38 @@ const JobBudget = (() => {
             );
         if (d.balance)
             html += row('Available ' + money(d.balance.available), 'Reserved ' + money(d.balance.reserved));
+        if (q.reference)
+            html += row(
+                q.reference.stock ? 'Digital stock · physical count required' : 'Reference catalog',
+                q.reference.document.slice(0, 8) + ' · mapping ' + q.reference.mapping,
+            );
+        if (q.progress)
+            html += row(
+                q.progress.stage + ' · ' + q.progress.processed + ' of ' + q.count + ' rows',
+                time(q.progress.updated),
+            );
         if (q.counts)
             html += row(
-                'Initial checks',
+                q.counts.version ? 'Review version ' + q.counts.version : 'Initial checks',
                 q.counts.passed +
                     ' passed · ' +
                     q.counts.exceptions +
                     ' exceptions · ' +
                     q.counts.possibleMatches +
-                    ' possible matches',
+                    ' possible matches' +
+                    (q.counts.version
+                        ? ' · ' + q.counts.unresolved + ' unresolved · ' + q.counts.excluded + ' excluded'
+                        : ''),
             );
         if (q.reason) html += '<p>' + esc(q.reason) + (q.pilot ? '' : ' Credit released.') + '</p>';
         if (q.state === 'Queued') html += btn('b-open', 'Refresh status', id);
-        if (q.state === 'Review')
+        if (q.state === 'Review' && q.counts?.pending)
+            html += row(
+                'Human review required',
+                q.counts.pending + ' open · Resolve outstanding tasks before acknowledgement.',
+                btn('r-job', 'View tasks', q.job),
+            );
+        else if (q.state === 'Review')
             html +=
                 '<p>Review the counts above. ' +
                 (q.pilot
@@ -198,6 +242,10 @@ const JobBudget = (() => {
             '<details><summary>Quote details</summary>' +
             row('Quote', q.quote) +
             row('Source digest', q.sourceHash) +
+            (q.reference
+                ? row('Reference digest', q.reference.sourceHash) +
+                  row('Reference mapping', q.reference.mappingHash)
+                : '') +
             row('Mapping digest', q.mappingHash) +
             row('Rule digest', q.ruleDigest) +
             row('Rate and terms', q.rateVersion + ' · ' + q.termsVersion) +
@@ -230,7 +278,8 @@ const JobBudget = (() => {
                     '</label>';
                 send = q.pilot ? 'Start pilot' : 'Reserve and start';
             }
-        } else if (q.state === 'Review' && q.pilot && d.finance) send = 'Acknowledge pilot';
+        } else if (q.state === 'Review' && !q.counts?.pending && q.pilot && d.finance)
+            send = 'Acknowledge pilot';
         ask(q.job ? 'Job review' : 'Quote review', html, send, () =>
             decide(q, q.job ? 'acknowledge' : 'submit'),
         );

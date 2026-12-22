@@ -272,8 +272,9 @@ const Flow8 = (() => {
                 'Latest activity for work you can access.',
                 events().some((i) => i.at > (prefs().seen || 0)) ? btn('seen', 'Mark all read') : '',
             ) +
+            ReviewDesk.slot('alerts') +
             section(
-                '',
+                'Other activity',
                 events()
                     .map((i) =>
                         row(

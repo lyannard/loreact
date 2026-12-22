@@ -1,4 +1,4 @@
-"""Run as migration owner after 0009. Grant capabilities to dedicated NOLOGIN groups."""
+"""Run as migration owner after 0010. Grant capabilities to dedicated NOLOGIN groups."""
 
 import os
 import re
@@ -40,6 +40,9 @@ def provision(conn, prefix="loreact"):
     sql(f"GRANT SELECT,INSERT ON loreact_private.source_maps TO {api}")
     sql(f"GRANT SELECT,INSERT ON loreact_private.source_exports TO {worker}")
     sql(f"GRANT SELECT,UPDATE ON loreact_private.sources TO {worker}")
+    sql(f"GRANT SELECT,INSERT,UPDATE ON loreact_private.job_runs,loreact_private.review_tasks,loreact_private.review_notices TO {api}, {worker}")
+    sql(f"GRANT SELECT ON loreact_private.source_maps TO {worker}")
+    sql(f"GRANT EXECUTE ON FUNCTION loreact_private.next_review(),loreact_private.review_owner(),loreact_private.review_recipient(text) TO {worker}")
     sql(f"GRANT SELECT,INSERT ON loreact_private.credit_entries TO {api}, {worker}")
     sql(f"GRANT SELECT,UPDATE ON loreact_private.credit_accounts TO {api}, {worker}")
     sql(f"GRANT SELECT,INSERT ON loreact_private.job_quotes,loreact_private.reserved_jobs TO {api}")
@@ -66,11 +69,11 @@ def check_runtime(conn):
         AND NOT has_schema_privilege('loreact_private','CREATE')
         AND NOT has_table_privilege('loreact_private.org_audit','UPDATE,DELETE,TRUNCATE')
         AND has_table_privilege('loreact_private.org_audit','INSERT')
-        AND (SELECT count(*)=22 AND bool_and(row_security_active(c.oid))
+        AND (SELECT count(*)=25 AND bool_and(row_security_active(c.oid))
              FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
              WHERE n.nspname='loreact_private' AND c.relname IN
              ('organizations','memberships','invitations','work_items','org_audit',
-             'support_cases','support_events','member_grants','dispatch','private_objects','request_claims','consumer_receipts','workspace_heads','tenant_controls','sources','source_maps','source_exports','knowledge','credit_accounts','job_quotes','reserved_jobs','credit_entries'))
+             'support_cases','support_events','member_grants','dispatch','private_objects','request_claims','consumer_receipts','workspace_heads','tenant_controls','sources','source_maps','source_exports','knowledge','credit_accounts','job_quotes','reserved_jobs','credit_entries','job_runs','review_tasks','review_notices'))
         FROM pg_roles WHERE rolname=current_user""")
     )
     if not restricted:

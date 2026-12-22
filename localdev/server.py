@@ -49,6 +49,7 @@ def serve(role, state, host):
         import os
         from app.relay import deliver
         from app.source_worker import process
+        from app.review_events import tick as review_tick
         from app.budget_worker import process as process_budget
         from app.config import Settings
         settings = Settings(_env_file=None)
@@ -61,6 +62,7 @@ def serve(role, state, host):
             if role == "worker":
                 process(factory, settings)
                 process_budget(factory, settings)
+                review_tick(factory,settings)
                 for _ in range(10):
                     if not deliver(factory):
                         break

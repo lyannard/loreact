@@ -20,8 +20,8 @@ def verify(origin):
     with httpx.Client(base_url=origin, headers={"Origin": origin}, timeout=25,
                       follow_redirects=False, trust_env=False) as client:
         ready = client.get("/health/ready").raise_for_status().json()
-        require(ready.get("tier") == "staging" and ready.get("phase") == "B05",
-                "This check runs only on B05 staging.")
+        require(ready.get("tier") == "staging" and ready.get("phase") == "B06",
+                "This check runs only on B06 staging.")
         pre = client.get("/api/v1/auth/csrf").raise_for_status().json()
         require(pre.get("registrationEnabled") and not pre.get("localInbox"),
                 "Configure real staging registration first.")
