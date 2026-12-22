@@ -69,6 +69,11 @@ def configure(role):
         CSRF_SECRET=keys["CSRF_SECRET"],
         REGISTRATION_ENABLED="true",
         DOCUMENTS_ENABLED="true",
+        NEW_JOBS_ENABLED="true",
+        PAYMENTS_ENABLED="false",
+        JOB_RATE_IDR="0",
+        JOB_TERMS_VERSION="local-pilot-v1",
+        JOB_RATE_VERSION="local-zero-v1",
         CLAMD_HOST="",
         DOCUMENT_KEY=keys["SESSION_ENCRYPTION_KEY"],
         GOOGLE_ENABLED="false",
@@ -82,7 +87,7 @@ def configure(role):
     )
 
 
-def prepare():
+def prepare(enable_pilot=False):
     from build import build
 
     from localdev.identity import Identity
@@ -90,6 +95,14 @@ def prepare():
     build("demo")
     Identity(STATE).initialize()
     subprocess.run([sys.executable, "-m", "alembic", "upgrade", "head"], cwd=BACKEND, check=True)
+    if enable_pilot:
+        from app.db import make_database
+        from app.schema_b01 import limits
+
+        engine, _ = make_database(os.environ["DATABASE_URL"])
+        with engine.begin() as conn:
+            conn.execute(limits.update().where(limits.c.payments.is_(False)).values(new_jobs=True))
+        engine.dispose()
     if os.getenv("LOCAL_CONTAINER") == "1":
         from localdev.postgres import bootstrap
 
@@ -136,11 +149,15 @@ def start():
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("role", nargs="?", default="all", choices=(*ROLES, "all", "prepare"))
-    role = parser.parse_args().role
+    parser.add_argument("--enable-pilot", action="store_true", help="Enable free quotes for existing local unpaid workspaces")
+    args = parser.parse_args()
+    role = args.role
+    if args.enable_pilot and role not in ("prepare", "all"):
+        parser.error("Enable the pilot during local preparation.")
     if role not in {"mail", "scheduler", "demo"}:
         configure(role)
     if role in ("prepare", "all"):
-        prepare()
+        prepare(args.enable_pilot)
     if role == "all":
         start()
     elif role != "prepare":

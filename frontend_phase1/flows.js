@@ -202,6 +202,7 @@ const Flow8 = (() => {
                     ? row(c.recipient, c.billingEmail) + row('Billing address', c.address)
                     : '<p>No billing recipient saved.</p>',
             ) +
+            JobBudget.slot() +
             section(
                 'Payment methods',
                 '<p>Online payments are unavailable. No payment information is collected.</p>',

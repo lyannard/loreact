@@ -4,7 +4,6 @@ import os
 import secrets
 
 from playwright.sync_api import expect, sync_playwright
-
 from smoke import DEMO, INBOX, ORIGIN, wait
 
 
@@ -70,7 +69,7 @@ def upload(page, width):
         {
             "name": "parts.csv",
             "mimeType": "text/csv",
-            "buffer": b"SKU,Name,Pitch\n0007,Hex bolt,\n",
+            "buffer": b"SKU,Name,Pitch\n0007,Hex bolt,\n0008,Hex bolt,1.25\n",
         },
     )
     page.click("#pop button[type=submit]")
@@ -152,6 +151,32 @@ def verify_rule(page, width):
     submit.click()
     expect(page.locator("#pop")).to_contain_text("Missing pitch")
     expect(page.locator("#pop")).to_contain_text("Replay matched")
+    page.click("#pop [data-do=close]")
+    page.click("#budgetDesk [data-do=b-new]")
+    page.select_option("#pop [name=document]", index=1)
+    page.select_option("#pop [name=policy]", index=1)
+    submit.click()
+    expect(page.locator("#pop")).to_contain_text("Maximum Rp0")
+    expect(page.locator("#pop")).to_contain_text("2 candidate rows")
+    assert page.locator("#pop").evaluate("(el) => el.scrollWidth <= el.clientWidth")
+    page.check("#pop [name=consent]")
+    submit.click()
+    expect(page.locator("#budgetDesk")).to_contain_text("Review counts", timeout=25000)
+    page.click("#budgetDesk [data-do=b-open]")
+    expect(page.locator("#pop")).to_contain_text("1 passed")
+    expect(submit).to_have_text("Acknowledge pilot")
+    submit.click()
+    expect(page.locator("#budgetDesk")).to_contain_text("Acknowledged")
+    page.click("#budgetDesk [data-do=b-new]")
+    expect(page.locator("#pop")).to_contain_text("Your last reviewed rule")
+    assert page.input_value("#pop [name=policy]") and not page.input_value(
+        "#pop [name=document]"
+    )
+    page.click("#pop [data-do=close]")
+    print(
+        "PASS zero-fee reservation, automated checks, human review and rule recall",
+        width,
+    )
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     print(
         "PASS expert interview, pause, rule tests, approval and pinned evaluation",

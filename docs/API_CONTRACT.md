@@ -1,3 +1,11 @@
+# Loreact B05 | Quotes and reservations
+
+[Setup, permissions, API and tests](B05.md) · [Route inventory](../engineering/contracts/b05.json)
+
+Run Start-B05.cmd for the local zero-fee pilot. Database head is 0009_reservations. A human approves a server-priced quote before automatic checks. Review and cancellation are separate actions. Live services, commercial settlement and payment collection remain outside this release. Earlier notes follow.
+
+---
+
 # Loreact B04 | Expert interviews and verified rules
 
 [Run locally, test and configure B04](B04.md). Database head is 0008_knowledge. Start-B04.cmd runs the guided interview and rule workflow with synthetic accounts. Model and speech providers are opt-in. Prior release notes follow.

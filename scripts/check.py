@@ -1,4 +1,4 @@
-"""Fast, credential-free B04 regression gate. No access to a customer's database."""
+"""Fast, credential-free B05 regression gate. No access to a customer's database."""
 
 import json
 import re
@@ -80,7 +80,7 @@ def main():
         run("node", src)
     run(sys.executable, "-m", "pytest", "-q", cwd=ROOT / "backend")
     run(sys.executable, "scripts/integration.py")
-    print("B04 offline checks passed")
+    print("B05 offline checks passed")
 
 
 if __name__ == "__main__":

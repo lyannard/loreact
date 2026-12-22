@@ -223,6 +223,7 @@ function render(next) {
     $('view').innerHTML = routesView[page]();
     Flow8.mount();
     if ($('expertDesk')) ExpertDesk.list();
+    if ($('budgetDesk')) JobBudget.list();
     if (page === 'Documents') Sources.list();
     if (page === 'Analytics') {
         LoreactInsights.mount($('reports'), {
@@ -558,6 +559,7 @@ function jobs() {
             manager() ? 'Review supplier records before accepting them.' : 'Your supplier imports',
             primary('upload', 'Manual import'),
         ) +
+        JobBudget.slot() +
         section('Document evaluations',ExpertDesk.slot()) +
         section(
             'Manual imports',
@@ -798,6 +800,7 @@ function download(item) {
 }
 
 async function act(action, id) {
+    if (action.startsWith('b-')) return JobBudget.act(action, id);
     if (action.startsWith('k-')) return ExpertDesk.perform(action,id);
     if (action.startsWith('source-')) return Sources.act(action, id);
     const item = org && byId(id);
@@ -983,10 +986,28 @@ async function act(action, id) {
                               id,
                           )
                         : '') +
+                    (owner() ? ['budget', 'finance'].map((cap) =>
+                        btn(cap + 'Access', (person(id).permissions?.includes(cap) ? 'Revoke ' : 'Allow ') +
+                            (cap === 'budget' ? 'budget approval' : 'finance review'), id)
+                    ).join('') : '') +
                     btn('remove', 'Remove member', id, 'danger'),
                 'Save role',
                 (v) => change('role', { user: id, ...v }),
             );
+        case 'budgetAccess':
+        case 'financeAccess': {
+            const capability = action === 'budgetAccess' ? 'budget' : 'finance';
+            const enabled = !person(id).permissions?.includes(capability);
+            const permission = capability === 'budget' ? 'approve reservations and cancel jobs' : 'acknowledge pilot reviews';
+            return ask(
+                (enabled ? 'Allow ' : 'Revoke ') + capability + ' access?',
+                '<p>' + esc(person(id).name) + (enabled ? ' will be able to ' : ' will lose permission to ') +
+                    permission + '. Both permissions include access to organization quotes and balances.</p>' +
+                    input('password', 'Your current password', '', 'type="password" autocomplete="current-password" maxlength="128"'),
+                enabled ? 'Allow access' : 'Revoke access',
+                (v) => change('permission', { user: id, capability, enabled, password: v.password }),
+            );
+        }
         case 'approvalAccess': {
             const member = person(id);
             const enabled = !member.permissions?.includes('approval');

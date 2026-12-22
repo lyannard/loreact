@@ -35,7 +35,7 @@ from .schemas import (
 LOG = logging.getLogger('loreact')
 ROOT = Path(__file__).resolve().parents[2]
 PREFIX = '/api/v1'
-REVISION = '0008_knowledge'
+REVISION = '0009_reservations'
 
 
 def digest(value: str) -> str:
@@ -99,7 +99,7 @@ def create_app(settings: Settings | None = None, provider_transport=None) -> Fas
             provider.client.close()
             engine.dispose()
 
-    app = FastAPI(title='Loreact', version="0.14.0", lifespan=lifespan,
+    app = FastAPI(title='Loreact', version="0.15.0", lifespan=lifespan,
                   docs_url=None, redoc_url=None, openapi_url=None)
     hosts = [urlsplit(settings.public_base_url).hostname]
     if settings.api_origin:
@@ -309,7 +309,7 @@ def create_app(settings: Settings | None = None, provider_transport=None) -> Fas
             check_database()
         except (SQLAlchemyError, RuntimeError):
             return JSONResponse({'status': 'unavailable'}, 503)
-        return {'status': 'ok', 'database': 'ready', 'phase': "B04", "tier": settings.deployment_tier, "revision": REVISION}
+        return {'status': 'ok', 'database': 'ready', 'phase': "B05", "tier": settings.deployment_tier, "revision": REVISION}
 
     @app.get(PREFIX + '/auth/csrf')
     def preauth(request: Request, response: Response):
@@ -577,7 +577,7 @@ def create_app(settings: Settings | None = None, provider_transport=None) -> Fas
 
     @app.get('/{filename}')
     def public_file(filename: str):
-        if filename in {'login.html', 'signup.html', 'verify.html', 'recover.html', 'phase1.js', 'step-up.js', 'intake.js', 'call.js', 'pcm.js', 'expert.js', 'phase1.css', 'secure.js', 'secure.css', 'flows.js', 'flows.css'}:
+        if filename in {'login.html', 'signup.html', 'verify.html', 'recover.html', 'phase1.js', 'step-up.js', 'intake.js', 'call.js', 'pcm.js', 'expert.js', 'budget.js', 'phase1.css', 'secure.js', 'secure.css', 'flows.js', 'flows.css'}:
             return FileResponse(ROOT / 'frontend_phase1' / filename)
         if filename in {'styles.css', 'app.js', 'liquid.js', 'faq.js', 'auth-mode.js', 'auth.css', 'rays.js', 'dashboard.css', 'icons.js', 'documents.js', 'insights.js', 'operations.js', 'insights.css', 'delivery.js', 'delivery.css', 'chimes.js'}:
             return FileResponse(ROOT / filename)

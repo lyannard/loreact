@@ -1,3 +1,11 @@
+# Loreact B05 | Quotes and reservations
+
+[Setup, permissions, API and tests](docs/B05.md) · [Route inventory](engineering/contracts/b05.json)
+
+Run Start-B05.cmd for the local zero-fee pilot. Database head is 0009_reservations. A human approves a server-priced quote before automatic checks. Review and cancellation are separate actions. Live services, commercial settlement and payment collection remain outside this release. Earlier notes follow.
+
+---
+
 # Loreact B04 | Expert interviews and rule approvals
 
 [Guide](docs/B04.md) · [Verification](engineering/BUILD_STATUS.md) · [Current API](engineering/contracts/b04.json)
@@ -134,9 +142,9 @@ Work in [roadmap](engineering/ROADMAP.md) order. Implement and test adapters loc
 
 ### B05 — quote a job and reserve the maximum cost
 
-- [ ] Define server-owned IDR pricing, eligibility, exclusions, quote expiry, cancellation, review deadlines and terms. Distinguish budget approval from final finance acceptance. Display candidate count, rate, ceiling and release conditions before confirmation. Require explicit zero-fee pilot terms if no money is collected.
-- [ ] Pin customer, source digest, mapping, rule, rate and terms to a quote. In one transaction recheck permissions, feature switches and available funds, reserve the maximum, create one job and enqueue it. Use integer IDR postings, exact decimal calculations, locked balances, unique business identifiers and replayable receipts.
-- [ ] Handle insufficient credit, expired quotes, cancellation, timeout, terminal failure and zero eligible results. Define the retry window and release unused holds exactly once. Show available and reserved amounts separately. Sandbox balances stay in test environments.
+- [x] Define server-owned IDR pricing, eligibility, exclusions, quote expiry, cancellation, review deadlines and terms. Distinguish budget approval from final finance acceptance. Display candidate count, rate, ceiling and release conditions before confirmation. Require explicit zero-fee pilot terms if no money is collected.
+- [x] Pin customer, source digest, mapping, rule, rate and terms to a quote. In one transaction recheck permissions, feature switches and available funds, reserve the maximum, create one job and enqueue it. Use integer IDR postings, exact decimal calculations, locked balances, unique business identifiers and replayable receipts.
+- [x] Handle insufficient credit, expired quotes, cancellation, timeout, terminal failure and zero eligible results. Define the retry window and release unused holds exactly once. Show available and reserved amounts separately. Sandbox balances stay in test environments.
 
 **Exit test.** Race two submissions against one remaining balance. Reject overspending and stale quotes. Losing the HTTP response and retrying yields one job and one reservation. Confirm release after cancellation. See [ledger vectors](engineering/fixtures/ledger-vectors.json).
 

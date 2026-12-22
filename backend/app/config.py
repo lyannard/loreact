@@ -23,6 +23,9 @@ class Settings(BaseSettings):
     supabase_public_key: str = Field(repr=False)
     session_encryption_key: str = Field(repr=False)
     csrf_secret: str = Field(repr=False)
+    job_rate_idr: int | None = Field(default=None,ge=0,le=1000000000)
+    job_terms_version: str = Field(default="",max_length=80)
+    job_rate_version: str = Field(default="",max_length=80)
     new_jobs_enabled: bool = False
     payments_enabled: bool = False
     model_calls_enabled: bool = False
