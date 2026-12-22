@@ -108,8 +108,8 @@ const ExpertDesk = (() => {
     }
     async function done(message, next = page) {
         InterviewCall.leave();
-        pop.close();
         await load(next);
+        pop.close();
         tell(message);
     }
     function start() {

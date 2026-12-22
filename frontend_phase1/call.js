@@ -80,7 +80,7 @@ const InterviewCall = (() => {
             .sort((a, b) => rank(b) - rank(a));
     }
     function choices() {
-        const el = $('speakerChoice');
+        const el = document.getElementById('speakerChoice');
         if (!el) return;
         const previous = el.value || selected;
         el.replaceChildren(

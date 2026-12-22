@@ -582,6 +582,7 @@ function jobs() {
 async function run(fn) {
     if (busy) return;
     busy = true;
+    if ($('expertDesk')) $('expertDesk').inert = true;
     const button = pop.querySelector('[type=submit]');
     if (button) button.disabled = true;
     try {
@@ -594,6 +595,7 @@ async function run(fn) {
         if ($('switcher') && org) $('switcher').value = org.id;
     } finally {
         busy = false;
+        if ($('expertDesk')) $('expertDesk').inert = false;
         if (button) button.disabled = false;
     }
 }
@@ -1234,6 +1236,10 @@ pop.addEventListener('cancel', (e) => {
     if (busy) e.preventDefault();
 });
 pop.addEventListener('close', () => {
-    if (!pop.open) { InterviewCall.leave(); pop.replaceChildren(); if ($('expertDesk')) ExpertDesk.list(); }
+    if (pop.open) return;
+    const refreshSessions = $('answerBox') || $('micChoice');
+    InterviewCall.leave();
+    pop.replaceChildren();
+    if (refreshSessions && $('expertDesk')) ExpertDesk.list();
 });
 run(() => load());
