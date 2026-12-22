@@ -1,3 +1,9 @@
+# Loreact B04 | Expert interviews and verified rules
+
+[Run locally, test and configure B04](../docs/B04.md). Database head is 0008_knowledge. Start-B04.cmd runs the guided interview and rule workflow with synthetic accounts. Model and speech providers are opt-in. Prior release notes follow.
+
+---
+
 # Loreact B03 | Private document intake
 
 Use the [B03 setup, API and verification guide](../docs/B03.md). Start-B03.cmd launches the local stack with synthetic identity and test inspection. Database head is 0007_documents. The notes below describe earlier releases.

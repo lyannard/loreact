@@ -170,7 +170,11 @@ class Store:
         if row.kind == "session":
             return self.expert and (self.manager or self.uid == row.author)
         if row.kind == "policy":
-            return self.expert or row.state == "Active"
+            return (
+                row.state == "Active"
+                or self.manager
+                or (self.expert and row.author == self.uid)
+            )
         return self.manager or row.author == self.uid
 
     def find(self, key, kind=None, version=None, internal=False):
@@ -342,6 +346,7 @@ class Store:
                     d["corrections"].append(t.copy())
                     t.update(answer=cmd.answer, at=now())
                     d.pop("suggestions", None)
+                    d.pop("gaps", None)
                     return self.save(d, action)
                 d["confirmedAt"] = now()
                 d["transcriptHash"] = digest(d["turns"])
@@ -377,6 +382,17 @@ class Store:
             return self.evaluate(d, cmd.reference)
         if action == "retire":
             require(self.manager and state == "Active")
+            require(
+                not self.db.scalar(
+                    select(r.c.id).where(
+                        r.c.org == self.org,
+                        r.c.family == d["family"],
+                        r.c.state == "Draft",
+                    )
+                ),
+                "Withdraw the pending revision before retiring this version.",
+                409,
+            )
             return self.save(d, action, "Retired")
         require(state == "Draft", "This version is closed.", 409)
         if action == "approve":
@@ -392,6 +408,13 @@ class Store:
                 and d.get("tested") == d["digest"]
                 and d["engine"] == ENGINE,
                 "Run and pass tests for this exact version.",
+                409,
+            )
+            session = self.find(d["session"], "session")
+            require(
+                session["state"] == "Confirmed"
+                and session["transcriptHash"] == d["transcriptHash"],
+                "The confirmed transcript is unavailable.",
                 409,
             )
             if d["previous"]:
@@ -450,6 +473,7 @@ class Store:
                 "Choose the active version or open draft.",
                 409,
             )
+            require(self.manager or self.uid == parent["author"])
             family = parent["family"]
             count = self.db.scalar(
                 select(func.count())
@@ -579,7 +603,9 @@ def mount(app, current, mutation, identity, rate):
                     d,
                 )
                 d["replayed"] = True
-            if d["kind"] == "policy" and not store.expert:
+            if d["kind"] == "policy" and not (
+                store.manager or (store.expert and d["author"] == store.uid)
+            ):
                 return {
                     k: d[k]
                     for k in (

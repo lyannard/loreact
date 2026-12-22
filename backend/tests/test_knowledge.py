@@ -201,8 +201,9 @@ def test_untrusted_examples_and_delegation(system):
     boss.change(root, "invite", email=other.email, role="Expert")
     other.send("/workspaces/join", code=boss.get(root).json()["code"])
     assert other.get(t.path + "/" + session["id"]).status_code == 404
+    assert other.get(t.path + "/" + test["id"]).status_code == 404
     t.owner = other
-    t.cmd("approve", test, digest=t.read(test)["digest"], confirmed=True, status=403)
+    t.cmd("approve", test, digest="inaccessible", confirmed=True, status=404)
 
 
 def test_exact_decisions():
@@ -296,3 +297,78 @@ def test_audio_protocol(system, monkeypatch):
             ) as ws:
                 ws.send_text(ticket["ticket"])
                 ws.receive_json()
+
+
+def test_assigned_expert_and_grants(system):
+    from test_identity import PASSWORD
+
+    t = Lab(system)
+    owner = t.owner
+    expert = User(system[0], "assigned")
+    root = t.path.removesuffix("/knowledge")
+    owner.change(root, "invite", email=expert.email, role="Expert")
+    expert.send("/workspaces/join", code=owner.get(root).json()["code"])
+    pending = t.cmd(
+        "start", expert=expert.id, title="Pitch", starts=0, zone="Asia/Jakarta"
+    )
+    t.cmd("join", pending, processing=False, consent=True, status=403)
+    t.owner = expert
+    item = t.cmd("join", pending, processing=False, consent=True)
+    for answer in (
+        "Compare diameter and length",
+        "Pitch",
+        "SKU, name, material",
+        "Alias SS means 316",
+    ):
+        item = t.cmd("answer", item, answer=answer)
+    item = t.cmd("finish", item)
+    session = t.cmd("confirm", item, confirmed=True)
+    draft = t.draft(session)
+    tested = t.cmd("test", draft)
+    proof = t.read(tested)["digest"]
+    t.cmd("approve", tested, digest=proof, confirmed=True, status=403)
+    owner.change(
+        root,
+        "permission",
+        user=expert.id,
+        capability="approval",
+        enabled=True,
+        password=PASSWORD,
+    )
+    active = t.cmd("approve", tested, digest=proof, confirmed=True)
+    original = t.read(active)
+    next_draft = t.draft(session, previous=active["id"])
+    t.owner = owner
+    t.cmd("retire", active, status=409)
+    t.cmd("withdraw", next_draft)
+    owner.change(root, "role", user=expert.id, role="Employee")
+    t.owner = expert
+    assert expert.get(t.path + "/" + session["id"]).status_code == 404
+    public = t.read(active)
+    assert (
+        public["digest"] == original["digest"]
+        and "examples" not in public
+        and "session" not in public
+    )
+
+
+def test_voice_pause_revokes_stream(system, monkeypatch):
+    t = Lab(system)
+    item = t.live(True)
+    t.enable()
+    ticket = t.post(t.path + "/ticket", dict(item=item["id"], version=item["version"]))
+    url = PREFIX + t.path + "/" + item["id"] + "/voice"
+
+    async def forbidden(*args):
+        pytest.fail("Paused stream reached a provider")
+
+    monkeypatch.setattr(provider, "transcribe", forbidden)
+    with t.owner.client.websocket_connect(url, headers={"origin": ORIGIN}) as ws:
+        ws.send_text(ticket["ticket"])
+        version = ws.receive_json()["version"]
+        ws.send_bytes(bytes(4) + bytes(8000))
+        assert ws.receive_json()["ack"] == 0
+        t.cmd("pause", dict(id=item["id"], version=version))
+        ws.send_bytes((1).to_bytes(4, "big"))
+        with pytest.raises(WebSocketDisconnect):
+            ws.receive_json()

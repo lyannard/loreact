@@ -1,3 +1,11 @@
+# Loreact B04 | Expert interviews and rule approvals
+
+[Guide](docs/B04.md) · [Verification](engineering/BUILD_STATUS.md) · [Current API](engineering/contracts/b04.json)
+
+The registered workflow supports consent, turn-based dictation, guided or provider-assisted follow-ups, transcript review, cited rules, independent examples and version-pinned document evaluations. B04 includes provider adapters. Live quality, production proxy behavior and physical devices still need acceptance. No commercial jobs or payments are enabled. B05 adds quoting and reservations. Earlier release decisions below are historical.
+
+---
+
 # Loreact B03 | Private documents
 
 [Setup and rollout](docs/B03.md) · [Tests](engineering/BUILD_STATUS.md) · [Current API](engineering/contracts/b03.json)
@@ -118,9 +126,9 @@ Work in [roadmap](engineering/ROADMAP.md) order. Implement and test adapters loc
 
 ### B04 — interview experts and activate verified rules
 
-- [ ] Use approved profile context to avoid repeating onboarding. Confirm scope and consent, offer scheduling and authorized references, then ask adaptive questions about decisions, exceptions and examples. Provide device checks, join and leave sounds, microphone controls, interruption, reconnect, pause, resume, typed fallback and transcript review or download. Label any local camera preview. Default raw audio retention to off.
-- [ ] Connect actual speech recognition, dialogue and speech synthesis behind replaceable adapters. Bound calls, latency and cost. Keep documents and transcripts as untrusted input. Restrict model tools by user, tenant, job and action. Prohibit arbitrary code, direct approvals, transfers and payments.
-- [ ] Link proposed facts to transcript passages and source evidence. Require expert corrections and explicit confirmation. Compile a constrained [rule definition](engineering/contracts/rule.schema.json), validate types and dependencies, run independently authored positive, negative and boundary tests, show differences and require authorized approval. Pin immutable versions for in-flight work. Support supersession and rollback.
+- [x] Use approved profile context to avoid repeating onboarding. Confirm scope and consent, offer scheduling and authorized references, then ask adaptive questions about decisions, exceptions and examples. Provide device checks, join and leave sounds, microphone controls, interruption, reconnect, pause, resume, typed fallback and transcript review or download. Label any local camera preview. Default raw audio retention to off.
+- [ ] Verify configured live speech recognition, dialogue and speech synthesis behind replaceable adapters. Bound calls, latency and cost. Keep documents and transcripts as untrusted input. Restrict model tools by user, tenant, job and action. Prohibit arbitrary code, direct approvals, transfers and payments.
+- [x] Link proposed facts to transcript passages and source evidence. Require expert corrections and explicit confirmation. Compile a constrained [rule definition](engineering/contracts/rule.schema.json), validate types and dependencies, run independently authored positive, negative and boundary tests, show differences and require authorized approval. Pin immutable versions for in-flight work. Support supersession and rollback.
 
 **Exit test.** Vary an answer and observe a genuine follow-up. Change one approved rule and verify a changed result on a new job while the earlier job reproduces its original result. An unapproved draft cannot influence a job.
 

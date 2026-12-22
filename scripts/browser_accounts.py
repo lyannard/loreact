@@ -8,7 +8,7 @@ from playwright.sync_api import expect, sync_playwright
 from smoke import DEMO, INBOX, ORIGIN, wait
 
 
-def check(browser, width):
+def check(browser, width, extra=None):
     context = browser.new_context(viewport={"width": width, "height": 820})
     page = context.new_page()
     sample = context.new_page()
@@ -45,135 +45,153 @@ def check(browser, width):
     assert all("loreact_session" not in c["name"] for c in context.cookies(DEMO))
     expect(sample.locator("#fill")).to_be_visible()
     setup(page, width)
-    upload(page, width)
-    verify_rule(page,width)
+    if extra:
+        page.bring_to_front()
+        extra(page)
+    else:
+        upload(page, width)
+        verify_rule(page, width)
     assert not errors, errors
     context.close()
-    print("PASS registered onboarding, document mapping and demo isolation", width)
+    if not extra:
+        print("PASS registered onboarding, document mapping and demo isolation", width)
 
 
 def upload(page, width):
     def documents():
         if width < 760:
-            page.click('#menu')
-        page.click('nav [data-id=Documents]')
+            page.click("#menu")
+        page.click("nav [data-id=Documents]")
 
     documents()
-    page.click('[data-do=source-new]')
-    page.set_input_files('#pop input[type=file]', {
-        "name": "parts.csv", "mimeType": "text/csv",
-        "buffer": b"SKU,Name,Pitch\n0007,Hex bolt,\n",
-    })
-    page.click('#pop button[type=submit]')
-    page.locator('[data-do=source-map]').click(timeout=30000)
-    expect(page.locator('#sourceEvidence')).to_contain_text("0007")
-    expect(page.locator('#sourceEvidence')).to_contain_text("Missing")
-    page.select_option('#pop select[name=unit]', 'mm')
-    page.select_option('#pop select[name=currency]', 'IDR')
-    page.check('#pop [name=confirmed]')
-    assert page.locator('#pop').evaluate('(el) => el.scrollWidth <= el.clientWidth')
-    page.click('#pop button[type=submit]')
-    expect(page.locator('#sourceList')).to_contain_text('Version 1')
+    page.click("[data-do=source-new]")
+    page.set_input_files(
+        "#pop input[type=file]",
+        {
+            "name": "parts.csv",
+            "mimeType": "text/csv",
+            "buffer": b"SKU,Name,Pitch\n0007,Hex bolt,\n",
+        },
+    )
+    page.click("#pop button[type=submit]")
+    page.locator("[data-do=source-map]").click(timeout=30000)
+    expect(page.locator("#sourceEvidence")).to_contain_text("0007")
+    expect(page.locator("#sourceEvidence")).to_contain_text("Missing")
+    page.select_option("#pop select[name=unit]", "mm")
+    page.select_option("#pop select[name=currency]", "IDR")
+    page.check("#pop [name=confirmed]")
+    assert page.locator("#pop").evaluate("(el) => el.scrollWidth <= el.clientWidth")
+    page.click("#pop button[type=submit]")
+    expect(page.locator("#sourceList")).to_contain_text("Version 1")
     page.reload()
-    expect(page.locator('#view [data-do=tour]')).to_be_visible()
+    expect(page.locator("#view [data-do=tour]")).to_be_visible()
     documents()
-    expect(page.locator('#sourceList')).to_contain_text('Version 1')
-    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    expect(page.locator("#sourceList")).to_contain_text("Version 1")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
 
-def verify_rule(page,width):
+def verify_rule(page, width):
     def go(screen):
         if width < 760:
-            page.click('#menu')
+            page.click("#menu")
         page.click(f'nav [data-id="{screen}"]')
 
     def action(name):
         page.locator(f'[data-do="k-{name}"]').first.click(timeout=12000)
 
-    submit = page.locator('#pop [type=submit]')
-    go('Interviews')
-    action('new')
-    page.fill('#pop [name=title]', 'Bolt checks')
+    submit = page.locator("#pop [type=submit]")
+    go("Interviews")
+    action("new")
+    page.fill("#pop [name=title]", "Bolt checks")
     submit.click()
-    page.check('#pop [name=consent]')
+    page.check("#pop [name=consent]")
     submit.click()
-    for i,answer in enumerate(['Check diameter and length', 'Use SKU and name. Match on pitch.',
-                               'Hold missing pitch. Measure in mm.', 'A known pitch passes.']):
-        expect(page.locator('.f-stage')).to_contain_text(f'{i} answers saved')
-        if i==1:
-            expect(page.locator('.f-stage')).to_contain_text('pitch')
-            action('pause')
-            expect(page.locator('#expertDesk')).to_contain_text('Paused')
+    for i, answer in enumerate(
+        [
+            "Check diameter and length",
+            "Use SKU and name. Match on pitch.",
+            "Hold missing pitch. Measure in mm.",
+            "A known pitch passes.",
+        ]
+    ):
+        expect(page.locator(".f-stage")).to_contain_text(f"{i} answers saved")
+        if i == 1:
+            expect(page.locator(".f-stage")).to_contain_text("pitch")
+            action("pause")
+            expect(page.locator("#expertDesk")).to_contain_text("Paused")
             page.reload()
-            expect(page.locator('#view [data-do=tour]')).to_be_visible()
-            go('Interviews')
-            action('join')
-            page.check('#pop [name=consent]')
+            expect(page.locator("#view [data-do=tour]")).to_be_visible()
+            go("Interviews")
+            action("join")
+            page.check("#pop [name=consent]")
             submit.click()
-        page.fill('#answerBox',answer)
+        page.fill("#answerBox", answer)
         submit.click()
-    action('finish')
-    page.check('#pop [name=confirm]')
+    action("finish")
+    page.check("#pop [name=confirm]")
     submit.click()
-    action('draft')
-    page.select_option('[name=role-pitch]','match')
-    for field in ['sku','name','pitch']:
-        page.select_option(f'[name=cite-{field}]','2')
-    for i,expected in enumerate(['Pass','Review','Pass']):
-        page.fill(f'[name=sample-{i}-sku]',f'000{i}')
-        page.fill(f'[name=sample-{i}-name]','Hex bolt')
-        if i!=1:
-            page.fill(f'[name=sample-{i}-pitch]','1.25' if i==0 else '0.001')
-        page.select_option(f'[name=expected-{i}]',expected)
-    page.check('#pop [name=confirm]')
-    assert page.locator('#pop').evaluate('(el) => el.scrollWidth <= el.clientWidth')
+    action("draft")
+    page.select_option("[name=role-pitch]", "match")
+    for field in ["sku", "name", "pitch"]:
+        page.select_option(f"[name=cite-{field}]", "2")
+    for i, expected in enumerate(["Pass", "Review", "Pass"]):
+        page.fill(f"[name=sample-{i}-sku]", f"000{i}")
+        page.fill(f"[name=sample-{i}-name]", "Hex bolt")
+        if i != 1:
+            page.fill(f"[name=sample-{i}-pitch]", "1.25" if i == 0 else "0.001")
+        page.select_option(f"[name=expected-{i}]", expected)
+    page.check("#pop [name=confirm]")
+    assert page.locator("#pop").evaluate("(el) => el.scrollWidth <= el.clientWidth")
     submit.click()
-    action('test')
-    page.check('#pop [name=approve]')
+    action("test")
+    page.check("#pop [name=approve]")
     submit.click()
-    expect(page.locator('#expertDesk')).to_contain_text('Active')
-    action('run')
-    page.select_option('#pop [name=ref]',index=1)
+    expect(page.locator("#expertDesk")).to_contain_text("Active")
+    action("run")
+    page.select_option("#pop [name=ref]", index=1)
     submit.click()
-    expect(page.locator('#pop')).to_contain_text('Missing pitch')
-    expect(page.locator('#pop')).to_contain_text('Replay matched')
-    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
-    print('PASS expert interview, pause, rule tests, approval and pinned evaluation', width)
+    expect(page.locator("#pop")).to_contain_text("Missing pitch")
+    expect(page.locator("#pop")).to_contain_text("Replay matched")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    print(
+        "PASS expert interview, pause, rule tests, approval and pinned evaluation",
+        width,
+    )
 
 
 def setup(page, width):
-    page.fill('#view input[name=name]', 'Ayu')
-    page.click('#view [data-do=profile]')
-    page.fill('#view input[name=jobTitle]', 'Buyer')
-    page.click('#view [data-do=profile]')
-    page.click('#view [data-do=create]')
-    submit = page.locator('#pop button[type=submit]')
-    page.fill('#pop input[name=name]', 'Example Mill')
+    page.fill("#view input[name=name]", "Ayu")
+    page.click("#view [data-do=profile]")
+    page.fill("#view input[name=jobTitle]", "Buyer")
+    page.click("#view [data-do=profile]")
+    page.click("#view [data-do=create]")
+    submit = page.locator("#pop button[type=submit]")
+    page.fill("#pop input[name=name]", "Example Mill")
     submit.click()
-    page.fill('#pop input[name=industry]', 'Manufacturing')
+    page.fill("#pop input[name=industry]", "Manufacturing")
     submit.click()
-    page.select_option('#pop select[name=value]', '11–50')
+    page.select_option("#pop select[name=value]", "11–50")
     submit.click()
-    expect(page.locator('#pop textarea[name=value]')).to_be_visible()
+    expect(page.locator("#pop textarea[name=value]")).to_be_visible()
     page.reload()
-    page.fill('#pop textarea[name=value]', 'Check supplier catalogs')
+    page.fill("#pop textarea[name=value]", "Check supplier catalogs")
     submit.click()
-    page.fill('#pop input[name=value]', 'Spreadsheet')
+    page.fill("#pop input[name=value]", "Spreadsheet")
     submit.click()
-    expect(page.locator('#pop [data-do=skipTour]')).to_be_visible()
+    expect(page.locator("#pop [data-do=skipTour]")).to_be_visible()
     if width < 600:
-        page.click('#pop [data-do=skipTour]')
+        page.click("#pop [data-do=skipTour]")
     else:
         submit.click()
         for step in range(1, 7):
-            expect(page.locator('#pop')).to_contain_text(f'Step {step} of 6')
+            expect(page.locator("#pop")).to_contain_text(f"Step {step} of 6")
             submit.click()
-    expect(page.locator('#pop')).not_to_be_visible()
-    expect(page.locator('#view [data-do=tour]')).to_be_visible()
+    expect(page.locator("#pop")).not_to_be_visible()
+    expect(page.locator("#view [data-do=tour]")).to_be_visible()
     page.reload()
-    expect(page.locator('#view [data-do=tour]')).to_be_visible()
-    expect(page.locator('#pop')).not_to_be_visible()
-    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    expect(page.locator("#view [data-do=tour]")).to_be_visible()
+    expect(page.locator("#pop")).not_to_be_visible()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
 
 if __name__ == "__main__":

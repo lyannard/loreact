@@ -136,6 +136,7 @@ const InterviewCall = (() => {
                 return;
             }
             const n = generation;
+            $('testCamera').disabled = true;
             try {
                 const video = await navigator.mediaDevices.getUserMedia({ video: true });
                 if (n !== generation || !$('camera') || !pop.open) {
@@ -147,6 +148,8 @@ const InterviewCall = (() => {
                 $('camera').srcObject = video;
             } catch {
                 status('Camera unavailable. Video is optional.');
+            } finally {
+                if ($('testCamera')) $('testCamera').disabled = false;
             }
         };
     }

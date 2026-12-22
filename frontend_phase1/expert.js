@@ -264,6 +264,14 @@ const ExpertDesk = (() => {
                         ),
                     )
                     .join('') +
+                (d.suggestions?.length
+                    ? section(
+                          'Proposed fields',
+                          d.suggestions
+                              .map((f) => row(fieldName(f.field), 'Answer ' + f.turn + ' · ' + f.quote))
+                              .join(''),
+                      )
+                    : '') +
                 (d.gaps?.length ? '<p>Open questions · ' + esc(d.gaps.join(' · ')) + '</p>' : '') +
                 actions(btn('k-text', 'Download transcript', d.id)) +
                 '</div>' +
@@ -511,7 +519,13 @@ const ExpertDesk = (() => {
                                 .join(', ') +
                                 ' · ' +
                                 e.unit,
-                            'Expected ' + esc(e.expected) + ' · ' + esc(d.tests?.[i]?.actual || 'Untested'),
+                            'Expected ' +
+                                esc(e.expected) +
+                                ' · ' +
+                                esc(d.tests?.[i]?.actual || 'Untested') +
+                                (d.tests?.[i]?.issues?.length
+                                    ? ' · ' + esc(d.tests[i].issues.join(', '))
+                                    : ''),
                         ),
                     )
                     .join('') +
@@ -519,6 +533,9 @@ const ExpertDesk = (() => {
                     .filter((t) => t.missing)
                     .map((t) => row('Missing ' + t.missing, 'Expected review', esc(t.actual)))
                     .join('') +
+                (draft && d.tests?.length && !d.tested
+                    ? '<p role="alert">One or more outcomes differ. Revise the rule or examples and run the tests again.</p>'
+                    : '') +
                 '<small>Version digest · ' +
                 esc(d.digest) +
                 '</small>' +
